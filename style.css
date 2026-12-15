@@ -997,3 +997,78 @@ nav button[aria-pressed="true"] {
     left: 10px;
   }
 }
+.randyLink,
+.delivery {
+  width: 100%;
+  background: #203746;
+  color: #82dbff;
+  border: 1px solid #436276;
+  border-radius: 7px;
+  padding: 9px 11px;
+  margin-top: 7px;
+  font-size: 13px;
+  justify-content: flex-start;
+}
+.randyLink small {
+  color: inherit;
+}
+.randy .delivery {
+  color: #70f3c3;
+  background: #133a35;
+  border-color: #23574a;
+}
+.delivery svg:last-child {
+  margin-left: auto;
+}
+.randy .goal {
+  padding: 6px 0;
+  gap: 10px;
+}
+.rModel {
+  flex: 1;
+  justify-content: space-between;
+  text-align: left;
+  padding: 6px 0;
+}
+.rModel svg {
+  color: #68d0ff;
+  flex: none;
+}
+.rModel small {
+  margin: 3px 0 0;
+}
+.randy .finder button {
+  font-size: 12px;
+}
+.randy p {
+  margin: 8px 0;
+}
+.cycle {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+.cycle button {
+  color: #84ddff;
+  border-radius: 7px;
+  background: #243648;
+  min-height: 35px;
+  min-width: 36px;
+  font-size: 21px;
+}
+.cycle button:nth-child(2) {
+  font-size: 12px;
+  flex: 1;
+}
+@media (max-width: 720px) {
+  .card:has(.cycle) {
+    max-height: 49dvh;
+  }
+  .card:has(.cycle) img {
+    max-height: 9vh;
+  }
+  .randyLink {
+    margin: 5px 0 0;
+    padding: 7px 10px;
+  }
+}

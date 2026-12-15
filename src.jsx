@@ -52,6 +52,11 @@ import { cats, items as seed } from "./data.json";
 import { current } from "./refresh.mjs";
 const items = await current(seed, cats);
 import { GalleryVerticalEnd, Sun, Moon, Download, Upload } from "lucide-react";
+import Randy from "./Randy";
+import { catalog, wiki } from "./randy.mjs";
+const models = catalog(items);
+const rPoints = models.flatMap((m) => m.spots);
+const allLocations = [...items, ...rPoints];
 const keys = ["card", ...Object.keys(cats).filter((k) => k !== "card")];
 const counts = Object.fromEntries(
   keys.map((k) => [k, items.filter((i) => i.k === k).length]),
@@ -82,7 +87,9 @@ const link = canonical(params.get("id"));
 const focusTown = towns.find(
   (t) => norm(t.name) === norm(params.get("zona") || ""),
 );
-const initial = items.find((p) => p.id === link);
+const initial = allLocations.find((p) => p.id === link);
+const openRandy = params.get("lista") === "randy";
+const routeIds = new Set(allLocations.map((p) => p.id));
 items.forEach(
   (p) =>
     (p.search = norm([p.id, p.zone, p.title, cats[p.k][0], p.hint].join(" "))),
@@ -91,7 +98,12 @@ function App() {
   const box = useRef(),
     map = useRef(),
     file = useRef();
-  const [open, O] = state(innerWidth > 720),
+  const [model, setModel] = state(
+    initial?.model ||
+      (openRandy && models[Number(params.get("modelo")) - 1]?.model) ||
+      0,
+  );
+  const [open, O] = state((openRandy && !model) || innerWidth > 720),
     [mode, B] = state("day"),
     [active, A] = state([initial?.k || "card"]),
     [q, Q] = state(""),
@@ -101,7 +113,7 @@ function App() {
     [list, T] = state(false);
   const [expanded, E] = state([]),
     [names, N] = state(true),
-    [tab, Tab] = state(0),
+    [tab, Tab] = state(openRandy || initial?.model ? 9 : 0),
     [only, Only] = state(false);
   const [tracks, setTracks] = state(() => {
     try {
@@ -177,7 +189,9 @@ function App() {
     },
   );
   const [stops, favs] = React.useMemo(() => {
-    const ids = new Map([...items, ...personal.pins].map((p) => [p.id, p]));
+    const ids = new Map(
+      [...allLocations, ...personal.pins].map((p) => [p.id, p]),
+    );
     const lookup = (ks) => ks.map((k) => ids.get(k)).filter(Boolean);
     return [lookup(personal.route), lookup(personal.favs)];
   }, [personal]);
@@ -226,14 +240,18 @@ function App() {
   const terms = norm(q.trim()).split(/\s+/);
   const filtered = React.useMemo(
     () =>
-      items.filter(
-        (p) =>
-          (!hide || !done.has(p.id)) &&
-          (q.trim()
-            ? terms.every((s) => p.search.includes(s))
-            : active.includes(p.k)),
-      ),
-    [q, active, hide, done],
+      tab === 9
+        ? model
+          ? models[model - 1].spots
+          : models.map((m) => m.spots[0])
+        : items.filter(
+            (p) =>
+              (!hide || !done.has(p.id)) &&
+              (q.trim()
+                ? terms.every((s) => p.search.includes(s))
+                : active.includes(p.k)),
+          ),
+    [q, active, hide, done, model, tab],
   );
   function select(p) {
     editPin(null);
@@ -242,12 +260,27 @@ function App() {
       edit(p);
       return;
     }
+    if (p.model) {
+      W(null);
+      setModel(p.model);
+      Tab(9);
+      T(false);
+      Q("");
+      if (markerSize === "off") {
+        setMarkerSize("small");
+        localStorage.setItem("atlas-size", "small");
+      }
+    }
     S(p);
     if (innerWidth <= 720) O(false);
     history.replaceState(null, "", "?id=" + encodeURIComponent(p.id));
-    map.current.setView(coord(p), Math.max(5, map.current.getZoom()), {
-      animate: false,
-    });
+    map.current.setView(
+      coord(p),
+      p.model ? 6 : Math.max(5, map.current.getZoom()),
+      {
+        animate: false,
+      },
+    );
     if (innerWidth <= 720)
       map.current.panBy([0, Math.min(135, innerHeight * 0.18)], {
         animate: false,
@@ -291,6 +324,11 @@ function App() {
     m.on("zoomend", rescale);
     rescale();
     if (initial) select(initial);
+    else if (openRandy && model)
+      m.fitBounds(models[model - 1].spots.map(coord), {
+        padding: [50, 90],
+        maxZoom: 6,
+      });
     else if (focusTown) m.setView(coord(focusTown), 6, { animate: false });
     m.on("click", close);
     const ro = new ResizeObserver(() => m.invalidateSize());
@@ -467,11 +505,22 @@ function App() {
           if (done.has(p.id)) el.textContent = "✓";
           else {
             const img = document.createElement("img");
-            img.src = "/icons/" + p.k + ".svg";
+            img.src =
+              "/icons/" +
+              (p.model === 23 ? "garage" : p.model ? "vehicle" : p.k) +
+              ".svg";
             img.alt = "";
             el.append(img);
           }
-          el.style.background = done.has(p.id) ? "#4ccca0" : color;
+          el.style.background = p.model
+            ? p.model === 23
+              ? "#63f7bc"
+              : p.kind === "mission" || p.kind === "tip"
+                ? "#ffd667"
+                : "#51caf5"
+            : done.has(p.id)
+              ? "#4ccca0"
+              : color;
           return L.marker(coord(p), {
             title: p.title,
             icon: L.divIcon({ html: el, className: "dot", iconSize: [25, 25] }),
@@ -535,6 +584,35 @@ function App() {
     Tab(t);
     T(t === 1);
     Only(false);
+  }
+  const delivered = models
+    .slice(0, 22)
+    .filter((m) => tracks["randy:" + m.model]).length;
+  function mark(n) {
+    const key = "randy:" + n;
+    record({ ...tracks, [key]: !tracks[key] });
+  }
+  function openBoard() {
+    switchTab(9);
+    O(true);
+    history.replaceState(null, "", "?lista=randy");
+  }
+  function choose(n) {
+    select(models[n - 1].spots[0]);
+  }
+  function nearby(p, delta) {
+    const a = models[p.model - 1].spots;
+    select(a[(p.index + delta + a.length) % a.length]);
+  }
+  function allSpots(n) {
+    close();
+    setModel(n);
+    O(innerWidth > 720);
+    map.current.fitBounds(models[n - 1].spots.map(coord), {
+      padding: [50, 90],
+      maxZoom: 6,
+    });
+    history.replaceState(null, "", "?lista=randy&modelo=" + n);
   }
   function flip(ks) {
     if (markerSize === "off") {
@@ -628,6 +706,12 @@ function App() {
                   </button>
                 ))}
               </div>
+              {tab === 0 && !listing && (
+                <button className="randyLink" onClick={openBoard}>
+                  <Car size={17} />
+                  Vehículos de Randy <small>{delivered} / 22</small>
+                </button>
+              )}
               {tab < 3 && (
                 <label>
                   <Search size={18} />
@@ -690,7 +774,16 @@ function App() {
               )}
             </div>
             <section key={listing ? "list" : tab}>
-              {tab >= 6 ? (
+              {tab === 9 ? (
+                <Randy
+                  models={models}
+                  selected={model}
+                  choose={choose}
+                  tracks={tracks}
+                  mark={mark}
+                  count={delivered}
+                />
+              ) : tab >= 6 ? (
                 <Planner
                   {...{
                     tab,
@@ -729,6 +822,12 @@ function App() {
                       {t.name}
                     </button>
                   ))}
+                  {/randy/i.test(q) && (
+                    <button className="randyLink" onClick={openBoard}>
+                      <Car size={16} />
+                      Lista completa de Randy<small>{delivered}/22</small>
+                    </button>
+                  )}
                   {!places.length && !filtered.length && (
                     <p>No hay resultados con estos filtros.</p>
                   )}
@@ -812,6 +911,17 @@ function App() {
                         </div>
                         {show && (
                           <div className="children">
+                            {name === "Vehículos" && (
+                              <div>
+                                <button
+                                  className="randyLink"
+                                  onClick={openBoard}
+                                >
+                                  <Car size={16} />
+                                  Lista de Randy<small>{delivered}/22</small>
+                                </button>
+                              </div>
+                            )}
                             {ks.map((k) => (
                               <div key={k}>
                                 <button onClick={() => view([k])}>
@@ -963,11 +1073,11 @@ function App() {
                         favs: [
                           ...new Set([
                             ...personal.favs,
-                            ...b.favs.filter((k) => valid.has(k)),
+                            ...b.favs.filter((k) => routeIds.has(k)),
                           ]),
                         ],
                         route: b.route.filter(
-                          (k) => valid.has(k) || all.some((i) => i.id === k),
+                          (k) => routeIds.has(k) || all.some((i) => i.id === k),
                         ),
                       });
                     }
@@ -996,7 +1106,16 @@ function App() {
             <Menu />
           </button>
         )}
-        {(wild || borders) && (
+        {tab === 9 && (
+          <div className="mapKey">
+            <button onClick={openBoard}>
+              <Car size={16} />
+              {model ? models[model - 1].title : "Lista de Randy"} · {delivered}
+              /22
+            </button>
+          </div>
+        )}
+        {tab !== 9 && (wild || borders) && (
           <div className="mapKey">
             {wild && (
               <button onClick={() => W(null)}>
@@ -1140,9 +1259,46 @@ function App() {
               <X />
             </button>
             <span>
-              {cats[sel.k][0]} #{number(sel)}
+              {sel.model
+                ? "Randy · " + sel.label
+                : cats[sel.k][0] + " #" + number(sel)}
             </span>
             <h3>{sel.title}</h3>
+            {sel.model && sel.model !== 23 && (
+              <div className="cycle">
+                <button
+                  aria-label="Punto anterior"
+                  onClick={() => nearby(sel, -1)}
+                >
+                  ‹
+                </button>
+                <button onClick={() => allSpots(sel.model)}>
+                  Ver mapa · {sel.index + 1}/
+                  {models[sel.model - 1].spots.length}
+                </button>
+                <button
+                  aria-label="Punto siguiente"
+                  onClick={() => nearby(sel, 1)}
+                >
+                  ›
+                </button>
+              </div>
+            )}
+            {!sel.model &&
+              sel.k === "request" &&
+              sel.title.includes("Randy") && (
+                <button
+                  className="randyLink"
+                  onClick={() =>
+                    choose(
+                      models.find((m) => sel.title.startsWith(m.title))
+                        ?.model || 23,
+                    )
+                  }
+                >
+                  Ver ubicaciones de Randy
+                </button>
+              )}
             <div className="pointActions">
               <button
                 aria-pressed={personal.favs.includes(sel.id)}
@@ -1182,19 +1338,32 @@ function App() {
             {sel.hint && <p>{sel.hint}</p>}
             <a
               href={
-                sel.id.startsWith("jr-")
-                  ? "https://jeanropke.github.io/GTAVIMap/"
-                  : base + "l/" + sel.id + "/"
+                sel.model && !sel.original
+                  ? wiki
+                  : sel.id.startsWith("jr-")
+                    ? "https://jeanropke.github.io/GTAVIMap/"
+                    : base + "l/" + (sel.original || sel.id) + "/"
               }
               target="_blank"
               rel="noreferrer"
             >
               Ficha comunitaria ↗
             </a>
-            <button onClick={() => toggle(sel.id)}>
-              <Check />
-              {done.has(sel.id) ? "Desmarcar" : "Marcar como encontrado"}
-            </button>
+            {sel.model === 23 ? (
+              <button onClick={openBoard}>Ver lista de Randy</button>
+            ) : sel.model ? (
+              <button onClick={() => mark(sel.model)}>
+                <Check size={16} />
+                {tracks["randy:" + sel.model]
+                  ? "Desmarcar entrega"
+                  : "Marcar como entregado"}
+              </button>
+            ) : (
+              <button onClick={() => toggle(sel.id)}>
+                <Check />
+                {done.has(sel.id) ? "Desmarcar" : "Marcar como encontrado"}
+              </button>
+            )}
           </div>
         )}
         <div className="source">

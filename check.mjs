@@ -81,3 +81,13 @@ for (const [k, n] of Object.entries({
 })) {
   assert.equal(data.items.filter((i) => i.k === k).length, n);
 }
+import { catalog } from "./randy.mjs";
+const requests = catalog(data.items);
+assert.equal(requests.length, 23);
+assert.equal(requests[22].title, "Leonida Auto World");
+const spots = requests.slice(0, 22).flatMap((m) => m.spots);
+assert.equal(new Set(spots.map((p) => p.id)).size, spots.length);
+assert(requests.every((m) => m.spots.length > 0));
+assert(spots.every((p) => p.x > 176 && p.x < 667 && p.y > 200 && p.y < 775));
+assert.equal(spots.filter((p) => p.kind !== "reported").length, 875);
+console.log("Randy", spots.length);
