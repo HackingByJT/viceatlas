@@ -158,7 +158,7 @@ export function cartography([geometry, streets, terrain, footprints]) {
       // Solo hay 136 calles con nombre y un rótulo por calle casi nunca
       // cae en pantalla: se repite a lo largo de la vía cada ~110 px.
       for (const [name, [u, v, dx, dy, len]] of Object.entries(streets)) {
-        const step = 110 / s,
+        const step = 240 / s,
           n = Math.max(1, Math.floor((len || 0.5) / step));
         for (let i = -n; i <= n; i++) {
           const px = (u + dx * i * step * 2) * s - X,
