@@ -62,7 +62,10 @@ export async function current(seed, cats) {
           y: p.y,
           title,
           zone: old?.zone || "Leonida",
-          hint: typeof loc.d === "string" ? loc.d : old?.hint || "",
+          // La pista local (hintLocal) manda: la fuente la trae vacía o en
+          // inglés y pisaría el relleno en español de la v1.1.
+          hint: old?.hintLocal ? old.hint : loc.d || old?.hint || "",
+          hintLocal: old?.hintLocal,
           photo: /^screenshots\/[\w.-]+$/.test(p.screenshot)
             ? p.screenshot
             : old?.photo,

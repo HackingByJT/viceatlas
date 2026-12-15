@@ -9,6 +9,7 @@ assert.deepEqual(
 );
 assert(existsSync(out + "/map-day.webp"));
 assert(existsSync(out + "/map-night.webp"));
+assert.equal(data.items.filter((p) => !p.hint).length, 0, "sin pista");
 console.log(groups.length, data.items.length);
 import { steps, hints, trophyNames } from "./guide.mjs";
 import trophies from "./trophies.json" with { type: "json" };
