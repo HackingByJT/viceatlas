@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "node test-worker.mjs",
-    "build": "vite build && node check.mjs && node host.mjs",
-    "dev": "vite"
+    "build": "vite build && node check.mjs && node pwa.mjs && node host.mjs",
+    "dev": "vite",
+    "pages": "vite build --mode pages --base /viceatlas/ --outDir docs && node check.mjs docs && node pwa.mjs docs"
   },
   "keywords": [],
   "author": "",

@@ -1134,3 +1134,42 @@ nav button[aria-pressed="true"] {
     font-size: 11px;
   }
 }
+header .install {
+  color: #ff96bf;
+  border-radius: 10px;
+  background: #ffffff0b;
+}
+header .install + dialog + button {
+  margin-left: 0;
+}
+.installHelp {
+  color: #fff6df;
+  background: #191c25;
+  border: 1px solid #ffffff28;
+  border-radius: 18px;
+  width: min(360px, 90vw);
+  padding: 22px;
+  margin: auto;
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+}
+.installHelp::backdrop {
+  background: #090913bb;
+}
+.installHelp button {
+  float: right;
+}
+.installHelp img {
+  border-radius: 15px;
+}
+.installHelp strong {
+  color: #ff96bf;
+}
+.installHelp p {
+  margin: 6px 0 16px;
+  color: #d5d6e1;
+}
+.installHelp h2 {
+  margin: 8px 0 18px;
+}

@@ -88,7 +88,7 @@ export function Planner({
   return (
     <div className="guide planner">
       <h2>{tab === 6 ? "Mis lugares" : "Planificador de rutas"}</h2>
-      <button onClick={retry} className="cloud">
+      <button disabled={!retry} onClick={retry} className="cloud">
         {status}
       </button>
       {tab === 6 ? (

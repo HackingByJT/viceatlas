@@ -1,6 +1,6 @@
 import { classify, supplement, natives } from "./taxonomy.mjs";
-const cacheName = "viceatlas-catalog-v8",
-  path = "/local-catalog";
+const cacheName = "viceatlas-catalog-v9" + import.meta.env.BASE_URL,
+  path = import.meta.env.BASE_URL + "local-catalog";
 export async function current(seed, cats) {
   try {
     const store = await caches.open(cacheName);

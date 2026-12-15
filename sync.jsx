@@ -1,3 +1,4 @@
+const localOnly = import.meta.env.MODE === "pages";
 import { useEffect, useRef, useState } from "react";
 const equal = (a, b) =>
   a === b ||
@@ -24,6 +25,7 @@ export function useSync(done, guide, personal, restore) {
     ...(personal.route.length ? { route: personal.route } : {}),
   };
   async function run() {
+    if (localOnly) return;
     if (busy.current || document.hidden) return;
     busy.current = true;
     try {
@@ -83,6 +85,7 @@ export function useSync(done, guide, personal, restore) {
     }
   }
   useEffect(() => {
+    if (localOnly) return;
     const interval = setInterval(run, 20000);
     document.addEventListener("visibilitychange", run);
     window.addEventListener("online", run);
@@ -96,5 +99,8 @@ export function useSync(done, guide, personal, restore) {
     clearTimeout(timer.current);
     timer.current = setTimeout(run, 450);
   }, [done, guide, personal]);
-  return [status, run];
+  return [
+    localOnly ? "Guardado en este dispositivo" : status,
+    localOnly ? null : run,
+  ];
 }

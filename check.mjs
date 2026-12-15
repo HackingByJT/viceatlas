@@ -1,3 +1,4 @@
+const out = process.argv[2] || "dist";
 import { groups } from "./groups.mjs";
 import data from "./data.json" with { type: "json" };
 import { existsSync } from "node:fs";
@@ -11,7 +12,8 @@ for (const p of data.items)
     for (let z = 0; z <= 2; z++)
       assert(
         existsSync(
-          "dist/base/" +
+          out +
+            "/base/" +
             mode +
             "-" +
             z +
@@ -38,16 +40,17 @@ assert.equal(
 );
 assert.equal(steps.flatMap((r) => r[1]).length, 35);
 for (const k of Object.keys(data.cats))
-  assert(existsSync("dist/icons/" + k + ".svg"));
+  assert(existsSync(out + "/icons/" + k + ".svg"));
 for (const [key, name, n] of animals) {
-  const points = JSON.parse(readFileSync("dist/fauna/" + key + ".json"));
+  const points = JSON.parse(readFileSync(out + "/fauna/" + key + ".json"));
   assert.equal(points.length, n);
   for (const [y, x] of points)
     for (let z = 0; z <= 2; z++)
       for (const m of ["night", "day"])
         assert(
           existsSync(
-            "dist/base/" +
+            out +
+              "/base/" +
               m +
               "-" +
               z +
@@ -63,7 +66,7 @@ console.log(
   animals.length,
   animals.reduce((n, a) => n + a[2], 0),
 );
-const footprints = JSON.parse(readFileSync("dist/footprints.json"));
+const footprints = JSON.parse(readFileSync(out + "/footprints.json"));
 assert(footprints.length >= 8400);
 assert(
   footprints.filter(

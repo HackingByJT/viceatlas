@@ -1,7 +1,8 @@
 import L from "leaflet";
 import { useEffect } from "react";
 import { network } from "./roads.mjs";
-const load = (url) => fetch("/" + url + ".json").then((r) => r.json());
+const load = (url) =>
+  fetch(import.meta.env.BASE_URL + url + ".json").then((r) => r.json());
 let detail, graph;
 import { cartography } from "./draw.mjs";
 export function useDetail(map, mode, names) {

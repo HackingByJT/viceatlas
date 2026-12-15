@@ -1,3 +1,4 @@
+import Install from "./Install";
 import "leaflet/dist/leaflet.css";
 import React, { useState as state, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -407,10 +408,13 @@ function App() {
         ],
         maxZoom: 8,
       };
-    const low = L.tileLayer("/base/" + mode + "-{z}-{y}-{x}.webp", {
-      ...opts,
-      maxNativeZoom: 2,
-    }).addTo(m);
+    const low = L.tileLayer(
+      import.meta.env.BASE_URL + "base/" + mode + "-{z}-{y}-{x}.webp",
+      {
+        ...opts,
+        maxNativeZoom: 2,
+      },
+    ).addTo(m);
     const hi = L.tileLayer(base + "tiles/" + mode + "/{z}/{z},{y},{x}.webp", {
       ...opts,
       minZoom: 3,
@@ -490,7 +494,9 @@ function App() {
     const m = map.current,
       ctrl = new AbortController(),
       layer = L.layerGroup().addTo(m);
-    fetch("/fauna/" + wild.key + ".json", { signal: ctrl.signal })
+    fetch(import.meta.env.BASE_URL + "fauna/" + wild.key + ".json", {
+      signal: ctrl.signal,
+    })
       .then((r) => r.json())
       .then((points) => {
         if (ctrl.signal.aborted) return;
@@ -565,7 +571,8 @@ function App() {
           else {
             const img = document.createElement("img");
             img.src =
-              "/icons/" +
+              import.meta.env.BASE_URL +
+              "icons/" +
               (p.model === 23 ? "garage" : p.model ? "vehicle" : p.k) +
               ".svg";
             img.alt = "";
@@ -753,6 +760,7 @@ function App() {
               <em>
                 VICE<span>ATLAS</span>
               </em>
+              <Install />
               <button aria-label="Cerrar panel" onClick={() => O(false)}>
                 <X />
               </button>
@@ -1033,7 +1041,12 @@ function App() {
                                   <img
                                     alt=""
                                     className="kindIcon"
-                                    src={"/icons/" + k + ".svg"}
+                                    src={
+                                      import.meta.env.BASE_URL +
+                                      "icons/" +
+                                      k +
+                                      ".svg"
+                                    }
                                     style={{ background: cats[k][1] }}
                                   />
                                   {k === "card"
