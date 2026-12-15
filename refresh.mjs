@@ -1,5 +1,5 @@
 import { classify, supplement, natives } from "./taxonomy.mjs";
-const cacheName = "viceatlas-catalog-v10" + import.meta.env.BASE_URL,
+const cacheName = "viceatlas-catalog-v11" + import.meta.env.BASE_URL,
   path = import.meta.env.BASE_URL + "local-catalog";
 export async function current(seed, cats) {
   try {
