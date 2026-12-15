@@ -29,7 +29,7 @@ self.addEventListener("fetch", (event) => {
       if (
         res.ok &&
         res.type === "basic" &&
-        /^(base|icons|fauna|assets)\//.test(path)
+        /^(base|icons|fauna|assets)\//.test(path) || /\.(json|webp)$/.test(path)
       ) {
         try {
           await c.put(r, res.clone());

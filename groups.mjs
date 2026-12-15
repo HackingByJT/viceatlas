@@ -53,15 +53,15 @@ export const counties = [
   ["Mariana", 383, 660],
 ].map(([name, x, y]) => ({ name: name + " County", x, y, county: true }));
 import { folders } from "./taxonomy.mjs";
-import data from "./data.json" with { type: "json" };
+import cats from "./cats.json" with { type: "json" };
 for (const group of groups) {
   const keys = group[2].filter(
-    (k) => data.cats[k] && k !== "easteregg" && k !== "loot",
+    (k) => cats[k] && k !== "easteregg" && k !== "loot",
   );
   if (group[0] === "Lugares") keys.push("easteregg");
   if (group[0] === "Coleccionables") keys.push("loot", "playlist", "treasure");
   group[2] = [
-    ...Object.keys(folders[group[0]] || {}).filter((k) => data.cats[k]),
+    ...Object.keys(folders[group[0]] || {}).filter((k) => cats[k]),
     ...keys,
   ];
   if (group[0] === "Tiendas y servicios")

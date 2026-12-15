@@ -53,7 +53,10 @@ import { groups, counties } from "./groups.mjs";
 import { MapPinned, ListFilter, List, RotateCcw } from "lucide-react";
 import L from "leaflet";
 import { usePins } from "./pins";
-import { cats, items as seed } from "./data.json";
+// El catálogo (2,5 MB) va como JSON aparte, no dentro del JS.
+const { cats, items: seed } = await fetch(
+  import.meta.env.BASE_URL + "catalog.json",
+).then((r) => r.json());
 import { current } from "./refresh.mjs";
 const items = await current(seed, cats);
 import { GalleryVerticalEnd, Sun, Moon, Download, Upload } from "lucide-react";
