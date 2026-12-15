@@ -70,7 +70,9 @@ export function useDetail(map, mode, names) {
     const m = map.current;
     const grid = L.gridLayer({
       tileSize: 384,
-      minZoom: 3,
+      // Las teselas base (1024 px) se ven nítidas hasta zoom 4 y conservan
+      // la forma original de las islas; el vector simplificado entra en 5.
+      minZoom: 5,
       maxZoom: 8,
       zIndex: 8,
       keepBuffer: 1,
