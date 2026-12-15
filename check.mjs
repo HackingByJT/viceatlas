@@ -7,24 +7,8 @@ assert.deepEqual(
   groups.flatMap((g) => g[2]).sort(),
   Object.keys(data.cats).sort(),
 );
-for (const p of data.items)
-  for (const mode of ["day", "night"])
-    for (let z = 0; z <= 2; z++)
-      assert(
-        existsSync(
-          out +
-            "/base/" +
-            mode +
-            "-" +
-            z +
-            "-" +
-            Math.floor((p.y * 2 ** z) / 256) +
-            "-" +
-            Math.floor((p.x * 2 ** z) / 256) +
-            ".webp",
-        ),
-        p.id,
-      );
+assert(existsSync(out + "/map-day.webp"));
+assert(existsSync(out + "/map-night.webp"));
 console.log(groups.length, data.items.length);
 import { steps, hints, trophyNames } from "./guide.mjs";
 import trophies from "./trophies.json" with { type: "json" };
@@ -44,23 +28,6 @@ for (const k of Object.keys(data.cats))
 for (const [key, name, n] of animals) {
   const points = JSON.parse(readFileSync(out + "/fauna/" + key + ".json"));
   assert.equal(points.length, n);
-  for (const [y, x] of points)
-    for (let z = 0; z <= 2; z++)
-      for (const m of ["night", "day"])
-        assert(
-          existsSync(
-            out +
-              "/base/" +
-              m +
-              "-" +
-              z +
-              "-" +
-              Math.floor((-y * 2 ** z) / 256) +
-              "-" +
-              Math.floor((x * 2 ** z) / 256) +
-              ".webp",
-          ),
-        );
 }
 console.log(
   animals.length,

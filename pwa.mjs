@@ -10,7 +10,7 @@ const hash = createHash("sha256").update(template);
 for (const path of files)
   hash.update(path).update(fs.readFileSync(dir + "/" + path));
 const core = files.filter(
-  (p) => !p.includes("/") || /^assets\/|^base\/day-[01]-/.test(p),
+  (p) => !p.includes("/") || /^assets\//.test(p),
 );
 fs.writeFileSync(
   dir + "/sw.js",

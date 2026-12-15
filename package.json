@@ -7,7 +7,7 @@
     "test": "node test-worker.mjs",
     "build": "vite build && node check.mjs && node pwa.mjs && node host.mjs",
     "dev": "vite",
-    "pages": "vite build --mode pages --base /viceatlas/ --outDir docs && node check.mjs docs && node pwa.mjs docs",
+    "pages": "vite build --mode pages --base /viceatlas/ --outDir docs && node -e \"require('fs').rmSync('docs/base',{recursive:true,force:true})\" && node check.mjs docs && node pwa.mjs docs",
     "verify:locations": "node audit.mjs"
   },
   "keywords": [],
