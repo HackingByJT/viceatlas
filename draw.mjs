@@ -85,8 +85,9 @@ export function cartography([geometry, streets, terrain, footprints]) {
     );
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.fillStyle = c.water;
-    ctx.fillRect(0, 0, size, size);
+    // Sin fondo ni rellenos de terreno: debajo quedan las teselas base,
+    // que conservan la forma original de la costa a cualquier zoom. El
+    // vector simplificado solo aporta calles, edificios y nombres.
     function trace(f, offset = 0) {
       ctx.beginPath();
       for (const ring of f.rings) {
@@ -100,20 +101,6 @@ export function cartography([geometry, streets, terrain, footprints]) {
         }
         if (f.k in c && f.k !== "street" && f.k !== "highway") ctx.closePath();
       }
-    }
-    for (const k of ["shallow", "land", "urban", "park", "paved", "sand"]) {
-      ctx.fillStyle = c[k];
-      for (const f of features)
-        if (f.k === k) {
-          trace(f);
-          if (k === "land" && z < 5) {
-            // Halo fino: uno grueso cierra los canales y pega las islas.
-            ctx.lineWidth = Math.max(0.75, Math.min(3, s * 0.4));
-            ctx.strokeStyle = c.shallow;
-            ctx.stroke();
-          }
-          ctx.fill("evenodd");
-        }
     }
     const widths = { minor: 0.095, street: 0.152, main: 0.22, highway: 0.3 };
     const roads = features
