@@ -1,6 +1,7 @@
 const day = {
-  water: "#276da2",
-  shallow: "#30a9bc",
+  // Agua alineada con las teselas base para que no haya salto al acercar.
+  water: "#015a90",
+  shallow: "#0d6e9e",
   land: "#bfd985",
   sand: "#f8df9b",
   park: "#94be76",
@@ -15,8 +16,8 @@ const day = {
   shade: "#31425966",
 };
 const night = {
-  water: "#081b32",
-  shallow: "#123957",
+  water: "#09182c",
+  shallow: "#102a45",
   land: "#243f3e",
   sand: "#615540",
   park: "#1e493c",
@@ -106,7 +107,8 @@ export function cartography([geometry, streets, terrain, footprints]) {
         if (f.k === k) {
           trace(f);
           if (k === "land" && z < 5) {
-            ctx.lineWidth = Math.max(1, Math.min(9, s * 1.5));
+            // Halo fino: uno grueso cierra los canales y pega las islas.
+            ctx.lineWidth = Math.max(0.75, Math.min(3, s * 0.4));
             ctx.strokeStyle = c.shallow;
             ctx.stroke();
           }

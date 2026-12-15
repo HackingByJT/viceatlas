@@ -411,10 +411,12 @@ function App() {
       maxZoom: 8,
       attributionControl: false,
       zoomControl: false,
+      // Margen de océano alrededor del mapa, sin perderse fuera de Leonida.
       maxBounds: [
-        [-950, 0],
-        [0, 850],
+        [-875, 76],
+        [-117, 731],
       ],
+      maxBoundsViscosity: 0.8,
       zoomSnap: 0.5,
       zoomAnimation: innerWidth > 720,
       markerZoomAnimation: false,
@@ -483,7 +485,13 @@ function App() {
       const viewport = m.getBounds().pad(0.25);
       for (const a of [...counties, ...towns]) {
         if (!viewport.contains(coord(a))) continue;
-        if ((a.min || 0) > m.getZoom() || (a.county && m.getZoom() > 3))
+        // En la vista general solo condados: los rótulos de pueblos tapan
+        // los canales estrechos y las islas parecen pegadas a tierra firme.
+        if (
+          (a.min || 0) > m.getZoom() ||
+          (a.county && m.getZoom() > 3) ||
+          (!a.county && m.getZoom() < 1.5)
+        )
           continue;
         const { x, y } = m.latLngToLayerPoint(coord(a));
         const width = a.name.length * (a.county ? 7 : 6) + 10;

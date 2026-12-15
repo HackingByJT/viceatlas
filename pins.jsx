@@ -40,7 +40,18 @@ export function usePins(
         s = 2 ** z,
         b = m.getBounds().pad(0.3),
         buckets = new Map();
-      const width = z === 8 ? 12 : points.length > 1000 ? 30 : 22;
+      // Vista general: agrupar más para que los marcadores no tapen el agua
+      // entre islas y tierra firme.
+      const width =
+        z === 8
+          ? 12
+          : z < 1
+            ? 46
+            : z < 2
+              ? 38
+              : points.length > 1000
+                ? 30
+                : 22;
       const scale = iconScale * Math.min(1, 0.64 + z * 0.075);
       for (const p of points) {
         if (
@@ -51,7 +62,9 @@ export function usePins(
         )
           continue;
         const id =
-          p.k === "card" && points.length < 1000 && z < 8
+          // Las cartas también se agrupan en la vista general; si no,
+          // cientos de iconos amarillos tapan la costa y los canales.
+          p.k === "card" && points.length < 1000 && z >= 2 && z < 8
             ? p.id
             : Math.floor((p.x * s) / width) +
               "," +
@@ -97,7 +110,10 @@ export function usePins(
         }
         marker.paint = (ctx) => {
           if (count > 1) {
-            const r = Math.max(9, iconScale * 15 + 3);
+            const r =
+              z < 2
+                ? Math.max(7.5, iconScale * 12 + 2)
+                : Math.max(9, iconScale * 15 + 3);
             ctx.fillStyle = "#201e30";
             ctx.strokeStyle = "#ff70a4";
             ctx.lineWidth = 1.4;
@@ -106,9 +122,9 @@ export function usePins(
             ctx.fill();
             ctx.stroke();
             ctx.textAlign = "center";
-            ctx.font = "bold 11px sans-serif";
+            ctx.font = z < 2 ? "bold 10px sans-serif" : "bold 11px sans-serif";
             ctx.fillStyle = "white";
-            ctx.fillText(count, 0, 4, 2 * r - 2);
+            ctx.fillText(count, 0, z < 2 ? 3.5 : 4, 2 * r - 2);
             return;
           }
           ctx.scale(scale, scale);

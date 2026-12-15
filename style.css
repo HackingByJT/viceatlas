@@ -190,10 +190,17 @@ article,
   flex: 1;
   overflow: hidden;
   isolation: isolate;
-  background: #101d31;
+  /* Mismo color que el agua de las teselas base: sin borde al salir del mapa. */
+  background: #09182c;
 }
 .map.day {
-  background: #479db5;
+  background: #015a90;
+}
+.map.leaflet-container {
+  background: #09182c;
+}
+.map.day.leaflet-container {
+  background: #015a90;
 }
 .bubble,
 .dot div {
