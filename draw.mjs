@@ -155,17 +155,23 @@ export function cartography([geometry, streets, terrain, footprints]) {
       ctx.lineWidth = 4;
       ctx.strokeStyle = c.street;
       ctx.fillStyle = mode === "day" ? "#334058" : "#fff";
-      for (const [name, [u, v, dx, dy]] of Object.entries(streets)) {
-        const px = u * s - X,
-          py = v * s - Y;
-        if (px < -130 || px > size + 130 || py < -130 || py > size + 130)
-          continue;
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(Math.atan(dy / (dx || 0.001)));
-        ctx.strokeText(name, 0, 4);
-        ctx.fillText(name, 0, 4);
-        ctx.restore();
+      // Solo hay 136 calles con nombre y un rótulo por calle casi nunca
+      // cae en pantalla: se repite a lo largo de la vía cada ~110 px.
+      for (const [name, [u, v, dx, dy, len]] of Object.entries(streets)) {
+        const step = 110 / s,
+          n = Math.max(1, Math.floor((len || 0.5) / step));
+        for (let i = -n; i <= n; i++) {
+          const px = (u + dx * i * step * 2) * s - X,
+            py = (v + dy * i * step * 2) * s - Y;
+          if (px < -130 || px > size + 130 || py < -130 || py > size + 130)
+            continue;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(Math.atan(dy / (dx || 0.001)));
+          ctx.strokeText(name, 0, 4);
+          ctx.fillText(name, 0, 4);
+          ctx.restore();
+        }
       }
     }
   };
