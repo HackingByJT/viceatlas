@@ -141,3 +141,31 @@ for (const k of Object.keys(cities))
   assert(data.items.some((p) => cityAt(p.x, p.y) === k));
 assert.equal(cityAt(0, 0), "Sin asignar");
 assert.equal(countyAt(0, 0), "Sin asignar");
+// La partición de condados cubre todo el mapa, aguas incluidas: ningún
+// punto del catálogo queda sin condado y los lugares ancla caen en el
+// condado de la lista de regiones del juego (ver counties.py).
+for (const p of data.items)
+  assert.notEqual(countyAt(p.x, p.y), "Sin asignar", p.title);
+import towns from "./towns.json" with { type: "json" };
+const anchors = {
+  "Saint Attaway Islands": "Lummox",
+  "Mount Kalaga National Park": "Lummox",
+  "Port Gellhorn": "Kelly",
+  Ambrosia: "Kelly",
+  "Buckskin Swamp": "Kelly",
+  "Lake Leonida": "Leonard",
+  Belville: "Leonard",
+  "Waning Sands": "Leonard",
+  Hamlet: "Vice-Dale",
+  VCIA: "Vice-Dale",
+  "Vice Beach": "Vice-Dale",
+  Capri: "Mariana",
+  Grassrivers: "Mariana",
+  "Key Lento": "Mariana",
+  Southwind: "Mariana",
+};
+for (const [name, county] of Object.entries(anchors)) {
+  const town = towns.find((t) => t.name === name);
+  assert(town, name);
+  assert.equal(countyAt(town.x, town.y), county, name);
+}

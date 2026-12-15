@@ -538,7 +538,7 @@ function App() {
             color: "#263042",
             dashArray: "6 4",
             fillColor: palette[i],
-            fillOpacity: 0.29,
+            fillOpacity: 0.16,
           },
         }).addTo(lines),
       );
@@ -989,15 +989,17 @@ function App() {
                     <div className="guide regionStats">
                       <Backups restore={restore} />
                       {[
-                        ["Condados", [...Object.keys(areas), "Sin asignar"]],
+                        ["Condados", Object.keys(areas)],
                         ["Ciudades y distritos", Object.keys(cities)],
                       ].map(([label, names]) => (
                         <details key={label}>
                           <summary>{label}</summary>
                           <p>
-                            Áreas comunitarias aproximadas. Los puntos sin
-                            asignar incluyen ubicaciones marítimas. Los dos
-                            desgloses se superponen.
+                            El mapa oficial nombra los condados sin dibujar
+                            límites: la partición sigue la lista de regiones
+                            del juego y cubre también las aguas, así que cada
+                            punto tiene condado. Los dos desgloses se
+                            superponen.
                           </p>
                           {names.map((name) => {
                             const r = regions[name];
@@ -1307,15 +1309,15 @@ function App() {
             )}
             {borders && (
               <button onClick={() => setBorders(false)}>
-                Condados · Límites aproximados <X size={15} />
+                Condados · Límites estimados <X size={15} />
               </button>
             )}
           </div>
         )}
         <nav>
           <button
-            aria-label="Límites aproximados de los condados"
-            title="Límites aproximados de los condados"
+            aria-label="Límites estimados de los condados"
+            title="Límites estimados de los condados"
             aria-pressed={borders}
             onClick={() => setBorders(!borders)}
           >
