@@ -471,6 +471,9 @@ function App() {
       {
         ...opts,
         maxNativeZoom: 2,
+        // Desde zoom 3 mandan las de alta resolución; si las locales
+        // quedaran debajo, se vería la imagen borrosa mientras cargan.
+        maxZoom: 2.5,
       },
     ).addTo(m);
     // Teselas de alta resolución (zoom 3 a 5) del proyecto Open GTA 6 Map,
@@ -482,8 +485,11 @@ function App() {
         "/{z}/{z},{y},{x}.webp",
       {
         ...opts,
-        minZoom: 3,
-        maxNativeZoom: 5,
+        minZoom: 2.5,
+        // Zoom 4 basta: cada tesela es de 1024 px y se ve nítida hasta
+        // zoom 6, con cuatro veces menos descargas que en zoom 5.
+        maxNativeZoom: 4,
+        keepBuffer: 2,
       },
     ).addTo(m);
     return () => {
