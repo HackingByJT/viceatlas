@@ -74,11 +74,11 @@ assert(
   ).length >= 68,
 );
 assert.equal(new Set(data.items.map((i) => i.id)).size, data.items.length);
-// Las 19 misiones que faltaban ya tienen pin y las 9 efigies del mono
-// zorrillo están en el catálogo.
+// Las 11 efigies del mono zorrillo (Skunk Ape) están en el catálogo con
+// nombre buscable en español.
 assert.equal(
-  data.items.filter((i) => i.id.startsWith("skunk-ape-effigy-")).length,
-  9,
+  data.items.filter((i) => i.title.includes("mono zorrillo")).length,
+  11,
 );
 for (const [k, n] of Object.entries({
   garage: 21,

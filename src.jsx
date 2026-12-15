@@ -456,46 +456,20 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    const m = map.current,
-      opts = {
-        tileSize: 256,
-        noWrap: true,
-        bounds: [
-          [-775, 176],
-          [-200, 667],
-        ],
-        maxZoom: 8,
-      };
-    const low = L.tileLayer(
-      import.meta.env.BASE_URL + "base/" + mode + "-{z}-{y}-{x}.webp",
-      {
-        ...opts,
-        maxNativeZoom: 2,
-        // Desde zoom 3 mandan las de alta resolución; si las locales
-        // quedaran debajo, se vería la imagen borrosa mientras cargan.
-        maxZoom: 2.5,
-      },
+    const m = map.current;
+    // Imagen única del mapa en alta resolución (7.856 x 9.200 px, muy por
+    // encima de FHD), generada uniendo las teselas de zoom 4 del proyecto
+    // Open GTA 6 Map (CC BY 4.0) con realce de nitidez. Sustituye a las
+    // teselas sueltas: sin cuadros borrosos esperando carga ni costuras.
+    const image = L.imageOverlay(
+      import.meta.env.BASE_URL + "map-" + mode + ".webp",
+      [
+        [-775, 176],
+        [-200, 667],
+      ],
+      { interactive: false },
     ).addTo(m);
-    // Teselas de alta resolución (zoom 3 a 5) del proyecto Open GTA 6 Map,
-    // CC BY 4.0, el mismo origen de las locales: sin ellas la imagen se
-    // veía borrosa al acercar. Si no cargan, quedan las locales ampliadas.
-    const high = L.tileLayer(
-      "https://fbritoferreira.github.io/gta6/tiles/" +
-        mode +
-        "/{z}/{z},{y},{x}.webp",
-      {
-        ...opts,
-        minZoom: 2.5,
-        // Zoom 4 basta: cada tesela es de 1024 px y se ve nítida hasta
-        // zoom 6, con cuatro veces menos descargas que en zoom 5.
-        maxNativeZoom: 4,
-        keepBuffer: 2,
-      },
-    ).addTo(m);
-    return () => {
-      low.remove();
-      high.remove();
-    };
+    return () => image.remove();
   }, [mode]);
   useEffect(() => {
     if (!names) return;
