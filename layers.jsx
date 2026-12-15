@@ -1,3 +1,4 @@
+import streets from "./streets.json";
 import L from "leaflet";
 import { useEffect } from "react";
 import { network } from "./roads.mjs";
@@ -10,9 +11,12 @@ export function useDetail(map, mode, names) {
     const m = map.current;
     let alive = true,
       grid;
-    detail ??= Promise.all(
-      ["geometry", "streets", "terrain", "footprints"].map(load),
-    ).then(cartography);
+    detail ??= Promise.all([
+      load("geometry"),
+      streets,
+      load("terrain"),
+      load("footprints"),
+    ]).then(cartography);
     detail
       .then((draw) => {
         if (!alive) return;

@@ -122,3 +122,9 @@ for (const r of reports) {
   assert(r.version && r.date && r.source.startsWith("https://"));
   if (r.active) assert(r.platform && r.title);
 }
+import streetNames from "./streets.json" with { type: "json" };
+assert(Object.keys(streetNames).length >= 136);
+for (const line of Object.values(streetNames))
+  assert(line.every(Number.isFinite));
+for (const [, title, , , point] of Object.values(extra.missions).flat())
+  if (point) assert(point.length === 2 && point.every(Number.isFinite), title);

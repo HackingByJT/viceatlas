@@ -1,6 +1,7 @@
 import React from "react";
 import { MapPin, Check } from "lucide-react";
 import { cards, missions, w } from "./extra.json";
+import towns from "./towns.json";
 import { groups } from "./groups.mjs";
 const wiki = "https://gta.wiki/w/";
 export const sections = ["Moses", "Wyman", "Cartas", "Misiones", "Premios"];
@@ -34,6 +35,11 @@ const rewards = {
     "Actitud mental positiva al meditar en todos los puntos. Visita 15 para el 100 %.",
   gym: "Fuerza para mejorar la salud y cardio para aumentar la resistencia.",
   event: "Tras Gone Fishing. El resultado depende del encuentro.",
+  parachute:
+    "Recoge el paracaídas como equipo. Para el progreso de acrobacias consulta Saltos BASE. No hay pago individual confirmado.",
+  golf: "Los campos de minigolf tienen un objetivo propio. No se ha confirmado un premio de golf convencional.",
+  leisure:
+    "El cine de Port Gellhorn figura como ubicación estimada. No hay recompensa documentada.",
   compound: "Las operaciones de bandas cuentan para el 100 % (39).",
 };
 export function buildBook(items) {
@@ -83,9 +89,10 @@ export function buildBook(items) {
   ]);
   const contacts = Object.entries(missions).map(([name, rows], i) => [
     name,
-    rows.map(([ch, title, hero, trophy, pos], j) => {
+    rows.map(([ch, title, hero, trophy, pos, note], j) => {
       const id = "mis-" + i + "-" + j;
       const hint =
+        (note ? note + " · " : "") +
         hero
           .replace(" or ", " o ")
           .replace(" solo only", " en solitario")
@@ -155,6 +162,7 @@ export default function Book({
   toggle,
   items,
   cats,
+  jumpTo,
   allCards,
 }) {
   const { by, sets, contacts } = book;
@@ -196,6 +204,33 @@ export default function Book({
         {title} ↗
       </button>
     );
+  const zones = {
+    "The Unknown Stuntman": "Ocean Beach",
+    "Trial by Tire": "La Perle",
+    "Quit Your Job, Sell Your House": "Peacock Bay",
+    "Steal the Gold Blammer": "Rockridge",
+    "AudaCity Stunts": "Downtown",
+  };
+  const targets = {
+    "Bad Driver!": [by["bar-004"], by["vehicle-spawn-335"]].filter(Boolean),
+    "President Russo's Bunkers": [
+      by["easter-egg-149"],
+      by["easter-egg-151"],
+    ].filter(Boolean),
+    "AudaCity Stunts": items.filter((p) => p.k === "stunt"),
+
+    "Steal Vehicles for Moses": cars,
+    "Take Out Kitty Litter": items.filter((p) => p.k === "kittylab"),
+    "Yasmani's Bank Jobs": items.filter((p) => p.k === "bank"),
+    "Yasmani's Payday Loans Jobs": items.filter((p) => p.k === "payday"),
+    "Yasmani's ATM Jobs": items.filter((p) => p.k === "towatm"),
+    "Scarlet Sun": ["random-event-315", "random-event-632", "random-event-633"]
+      .map((id) => by[id])
+      .filter(Boolean),
+    "Search the Dive Sites": ["treasure-001", "treasure-002"]
+      .map((id) => by[id])
+      .filter(Boolean),
+  };
   const source = [
     "Moses_Watkins",
     "Wyman_Car_Collection",
@@ -307,8 +342,9 @@ export default function Book({
         <>
           <h2>Misiones por personaje</h2>
           <p>
-            El pin indica que hay coordenadas disponibles. Las misiones de
-            Shirley Baker se pueden perder.
+            Los pines incluyen inicios, objetivos y lugares de referencia. Los
+            encargos sin coordenadas comprobadas se muestran sin pin. Las
+            misiones de Shirley Baker se pueden perder.
           </p>
           {contacts.map(([name, a]) =>
             chapter && a[0].ch > chapter ? null : (
@@ -317,15 +353,40 @@ export default function Book({
                   {name} · {a.filter((x) => tracks[x.id]).length}/{a.length}
                 </summary>
                 <p>{a[0].ch ? "Capítulo " + a[0].ch : "Cualquier capítulo"}</p>
-                {a.map((x) =>
-                  row(
-                    x.p,
-                    x.id,
-                    x.title,
-                    x.hint,
-                    a.map((y) => y.p).filter(Boolean),
-                  ),
-                )}
+                {a.map((x) => {
+                  const locations = targets[x.title];
+                  const zone = towns.find((t) => t.name === zones[x.title]);
+                  return (
+                    <React.Fragment key={x.id}>
+                      {row(
+                        x.p,
+                        x.id,
+                        x.title,
+                        x.hint,
+                        a.map((y) => y.p).filter(Boolean),
+                      )}
+                      {zone && (
+                        <button
+                          className="randyLink"
+                          onClick={() => jumpTo(zone)}
+                        >
+                          Ver zona · {zone.name}
+                        </button>
+                      )}
+                      {!x.p &&
+                        name === "Yasmani Cabrera" &&
+                        link(by["fence-013"], "Contacto · Yasmani")}
+                      {locations?.length > 0 && (
+                        <button
+                          className="randyLink"
+                          onClick={() => show(locations[0], locations)}
+                        >
+                          Ver ubicaciones relacionadas · {locations.length}
+                        </button>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
               </details>
             ),
           )}
@@ -337,6 +398,38 @@ export default function Book({
             Los objetivos del 100 % se muestran aparte de los pagos. Solo se
             indican importes documentados.
           </p>
+          <details>
+            <summary>Pagos de misiones y encargos</summary>
+            {(!chapter || chapter >= 2) && (
+              <>
+                <p>
+                  Moses · entre $1.400 y $6.310 por encargo. Al completar la
+                  lista, recoge el Sultan.
+                </p>
+                <p>
+                  Wyman · $200 por pieza. El montaje cuesta $1.500 por coche.
+                </p>
+              </>
+            )}
+            {(!chapter || chapter >= 3) && (
+              <>
+                <p>
+                  Randy · Pegassi Tempesta tras completar la lista de
+                  exportación.
+                </p>
+                <p>
+                  Pilot Pete · $20.000 por cada una de las tres últimas misiones
+                  de The Last Mile.
+                </p>
+              </>
+            )}
+            {(!chapter || chapter >= 4) && (
+              <p>
+                Felipe · $20.000 o un Impaler de 1980 según el desenlace de Bad
+                Driver!
+              </p>
+            )}
+          </details>
           {groups
             .find((g) => g[0] === "Actividades")[2]
             .map((k) => {
@@ -357,9 +450,18 @@ export default function Book({
                   {a
                     .filter((p) => /\$|recompensa|premio/.test(p.hint))
                     .map((p) => (
-                      <p key={p.id}>
-                        {p.title} · {p.hint}
-                      </p>
+                      <div className="goal" key={p.id}>
+                        <div>
+                          {p.title}
+                          <small>{p.hint}</small>
+                        </div>
+                        <button
+                          onClick={() => show(p, [p])}
+                          aria-label={"Localizar " + p.title}
+                        >
+                          <MapPin size={16} />
+                        </button>
+                      </div>
                     ))}
                 </details>
               );

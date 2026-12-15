@@ -1,8 +1,12 @@
-# ViceAtlas
+[![ViceAtlas · Mapa interactivo](media/viceatlas.png)](https://hackingbyjt.github.io/viceatlas/)
+
+# <img src="public/icon-192.png" width="38" alt=""> ViceAtlas
+
+[Abrir el mapa](https://hackingbyjt.github.io/viceatlas/) · [Último despliegue](https://github.com/HackingByJT/viceatlas/actions/workflows/pages.yml)
 
 Mapa comunitario de Leonida en español. Usa Node.js 24 y ejecuta `npm ci`, `npm test` y `npm run dev`. Para generar y comprobar la distribución ejecuta `npm run build`. El proceso valida el catálogo y genera el cliente en `dist/client` y el servicio de progreso en `dist/server`.
 
-La rama principal es `main`. GitHub Pages usa el flujo de GitHub Actions de main. La versión de Sites es independiente. En desarrollo se guarda el progreso en el navegador. La sincronización necesita un entorno que autentique e inyecte la identidad de usuario de forma fiable y un almacén R2 llamado BUCKET. No expongas el servicio directamente a Internet sin ese control.
+La rama principal es `main`. GitHub Pages usa el flujo de GitHub Actions de main. La versión de Sites es independiente. En desarrollo se guarda el progreso en el navegador. La implementación anterior de Sites necesita un entorno que autentique e inyecte la identidad de usuario de forma fiable y un almacén R2 llamado BUCKET. No expongas el servicio directamente a Internet sin ese control.
 
 ## Guías y mantenimiento
 
@@ -25,3 +29,15 @@ En Settings → Pages selecciona GitHub Actions. El flujo valida el proyecto y p
 En el panel del mapa, pulsa el icono de instalación junto al nombre. En Safari para iPhone o iPad usa Compartir → Añadir a pantalla de inicio. En Android usa el menú de Chrome → Añadir a pantalla de inicio → Instalar.
 
 Pages guarda el progreso en el dispositivo. Descarga ViceAtlas.json desde el pie del menú del sitio anterior y usa Importar progreso en la aplicación instalada. El mapa básico, las guías y los recursos locales ya visitados se conservan en caché. Las capturas externas y las teselas remotas requieren red. Después de actualizar, cierra las pestañas y vuelve a abrir la aplicación para activar la versión nueva.
+
+## Sincronización en GitHub Pages
+
+En la cabecera del panel, pulsa la nube y selecciona **Crear copia cifrada**. Guarda la clave privada. En la segunda instalación pega la clave o escanea el QR y selecciona **Conectar y combinar**. El navegador combina los registros y sincroniza cambios al recuperar la conexión, al volver a la pestaña y cada 20 segundos mientras está activa. Desvincular mantiene los datos locales. La clave queda en el dispositivo y no se incluye en la exportación. Evita compartir capturas del QR o su enlace.
+
+La copia se cifra con AES-GCM antes de enviarse a Supabase. El cliente usa una clave publicable. La política de acceso a las filas y la tabla se definen en supabase/migrations. Cada escritura comprueba la revisión anterior. Los cambios simultáneos sobre el mismo campo pueden reemplazarse. Los informes personales de fallos y las preferencias de visualización permanecen en el dispositivo.
+
+## Descargas y avisos
+
+El botón de nube permite descargar todos los recursos locales, incluidas ambas vistas, los edificios, las rutas y la fauna. Tras actualizar, vuelve a descargar los recursos que falten. El navegador puede liberar espacio. Las fotos y teselas externas necesitan conexión. Los avisos de actualización funcionan con la web abierta. En iOS la disponibilidad de las notificaciones depende del modo instalado y los permisos del sistema.
+
+Las calles se aproximan a partir de descripciones comunitarias. Los pines de misión pueden indicar el lugar del encargo, un objetivo o una referencia próxima. Las ubicaciones relacionadas se presentan aparte del inicio de la misión.

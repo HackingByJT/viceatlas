@@ -1,4 +1,8 @@
-const localOnly = import.meta.env.MODE === "pages";
+import { vault, keyName } from "./cloud.mjs";
+const pages = import.meta.env.MODE === "pages";
+const secret = localStorage.getItem(keyName);
+const localOnly = pages && !secret;
+const cloud = pages && secret ? vault(secret) : null;
 import { useEffect, useRef, useState } from "react";
 const equal = (a, b) =>
   a === b ||
@@ -29,15 +33,25 @@ export function useSync(done, guide, personal, restore) {
     if (busy.current || document.hidden) return;
     busy.current = true;
     try {
-      const res = await fetch("/api/progress", { cache: "no-store" });
-      if (!res.ok) throw Error();
-      const { version, data } = await res.json();
+      const store = await cloud;
+      const res = store
+        ? await store.read()
+        : await fetch("/api/progress", { cache: "no-store" }).then((r) => {
+            if (!r.ok) throw Error();
+            return r.json();
+          });
+      if (!res || secret !== localStorage.getItem(keyName)) return;
+      const { version, data } = res;
       const before = JSON.parse(localStorage.getItem(storage) || "{}");
       const now = ref.current;
       const merged = { ...data };
       for (const k of new Set([...Object.keys(before), ...Object.keys(now)])) {
         if (equal(before[k], now[k])) continue;
         if (now[k] === undefined) delete merged[k];
+        else if (!(k in before) && k === "route")
+          merged[k] = [...new Set([...(data[k] || []), ...now[k]])];
+        else if (!(k in before) && typeof now[k] === "boolean")
+          merged[k] = !!(data[k] || now[k]);
         else if (
           !(k in before) &&
           k.startsWith("g:") &&
@@ -47,18 +61,26 @@ export function useSync(done, guide, personal, restore) {
         else merged[k] = now[k];
       }
       if (!equal(data, merged)) {
-        const r = await fetch("/api/progress", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ version, data: merged }),
-        });
-        if (r.status === 409) {
-          setTimeout(run, 800);
-          return;
+        if (store) {
+          if (!(await store.write(version, merged))) {
+            setTimeout(run, 800);
+            return;
+          }
+        } else {
+          const r = await fetch("/api/progress", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ version, data: merged }),
+          });
+          if (r.status === 409) {
+            setTimeout(run, 800);
+            return;
+          }
+          if (!r.ok) throw Error();
         }
-        if (!r.ok) throw Error();
       }
       if (!equal(now, ref.current)) {
+        localStorage.setItem(storage, JSON.stringify(now));
         setTimeout(run, 500);
         return;
       }
@@ -77,7 +99,7 @@ export function useSync(done, guide, personal, restore) {
           },
         );
       }
-      set("Sincronizado");
+      set("Sincronizado · " + new Date().toLocaleTimeString("es"));
     } catch {
       set("Guardado local · Reintentar");
     } finally {

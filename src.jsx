@@ -1,3 +1,6 @@
+import Device from "./Device";
+import { CloudDownload } from "lucide-react";
+import streets from "./streets.json";
 import Install from "./Install";
 import "leaflet/dist/leaflet.css";
 import React, { useState as state, useRef, useEffect } from "react";
@@ -84,7 +87,13 @@ const remapPersonal = (p) => ({
 });
 const params = new URLSearchParams(location.search);
 const link = canonical(params.get("id"));
-const focusTown = towns.find(
+const roadPlaces = Object.entries(streets).map(([name, [x, y]]) => ({
+  name,
+  x,
+  y,
+  street: true,
+}));
+const focusTown = [...towns, ...roadPlaces].find(
   (t) => norm(t.name) === norm(params.get("zona") || ""),
 );
 const initial = allLocations.find((p) => p.id === link);
@@ -98,6 +107,7 @@ const section = sections.findIndex(
   (s) => s.toLowerCase() === params.get("guia"),
 );
 function App() {
+  const dialog = useRef();
   const [page, setPage] = state(
     section >= 0 ? section : initial?.id.startsWith("mis-") ? 3 : 2,
   );
@@ -234,16 +244,12 @@ function App() {
     setPersonal(value);
     localStorage.setItem(personKey, JSON.stringify(value));
   }
-  const [status, retry] = useSync(
-    done,
-    tracks,
-    personal,
-    (next, guide, mine) => {
-      save(new Set([...next].map(canonical).filter((id) => valid.has(id))));
-      record(guide);
-      change(remapPersonal(mine));
-    },
-  );
+  const restore = (next, guide, mine) => {
+    save(new Set([...next].map(canonical).filter((id) => valid.has(id))));
+    record(guide);
+    change(remapPersonal(mine));
+  };
+  const [status, retry] = useSync(done, tracks, personal, restore);
   const [stops, favs] = React.useMemo(() => {
     const ids = new Map(
       [...allLocations, ...personal.pins].map((p) => [p.id, p]),
@@ -283,7 +289,9 @@ function App() {
     O(false);
   }
   const places = q.trim()
-    ? towns.filter((t) => norm(t.name).includes(norm(q.trim()))).slice(0, 4)
+    ? [...towns, ...roadPlaces]
+        .filter((t) => norm(t.name).includes(norm(q.trim())))
+        .slice(0, 4)
     : [];
   function jumpTo(t) {
     reset();
@@ -745,6 +753,7 @@ function App() {
 
   return (
     <main>
+      <Device {...{ status, retry, dialog }} />
       {open && (
         <>
           <button
@@ -760,6 +769,13 @@ function App() {
               <em>
                 VICE<span>ATLAS</span>
               </em>
+              <button
+                className="device"
+                aria-label="Descargas y sincronización"
+                onClick={() => dialog.current.showModal()}
+              >
+                <CloudDownload size={21} />
+              </button>
               <Install />
               <button aria-label="Cerrar panel" onClick={() => O(false)}>
                 <X />
@@ -879,6 +895,7 @@ function App() {
                     toggle,
                     items,
                     cats,
+                    jumpTo,
                     allCards,
                   }}
                 />
@@ -926,7 +943,11 @@ function App() {
                       key={t.name}
                       onClick={() => jumpTo(t)}
                     >
-                      <span>Ir a la zona</span>
+                      <span>
+                        {t.street
+                          ? "Calle · ubicación aproximada"
+                          : "Ir a la zona"}
+                      </span>
                       {t.name}
                     </button>
                   ))}

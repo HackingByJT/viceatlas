@@ -1173,3 +1173,42 @@ header .install + dialog + button {
 .installHelp h2 {
   margin: 8px 0 18px;
 }
+.devices {
+  max-height: 84dvh;
+  overflow: auto;
+}
+.devices button {
+  width: auto;
+  float: none;
+  margin: 4px 4px 4px 0;
+  min-height: 38px;
+}
+.devices button:first-child {
+  float: right;
+}
+.devices button:disabled {
+  opacity: 0.55;
+}
+.devices svg:not(.lucide) {
+  display: block;
+  margin: auto;
+}
+header .device {
+  color: #84ddff;
+}
+header .device ~ button {
+  margin-left: 0;
+}
+.newVersion {
+  position: fixed;
+  z-index: 9999;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 20px;
+  background: #ffd166;
+  color: #191c25;
+  font-weight: bold;
+  padding: 12px 20px;
+  white-space: nowrap;
+}

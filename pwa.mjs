@@ -16,6 +16,7 @@ fs.writeFileSync(
   dir + "/sw.js",
   template
     .replace("__HASH__", hash.digest("hex").slice(0, 16))
+    .replace("__ALL__", JSON.stringify(files))
     .replace("__FILES__", JSON.stringify(core)),
 );
 fs.writeFileSync(dir + "/.nojekyll", "");
