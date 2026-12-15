@@ -199,7 +199,8 @@ export function usePins(
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(draw);
     }
-    draw();
+    // Dibujar en el siguiente frame para que el toque responda al instante.
+    schedule();
     m.on("moveend", schedule);
     return () => {
       live = false;

@@ -37,15 +37,15 @@ const finales = [
   ["No Surrender (malo)", "Elige No Surrender en el puente. Mueren los dos; la familia de Lucia cría a Tomás."],
 ];
 const alien = [
-  "Parte 1, abducción (capítulo 2 en adelante, solo y de madrugada, desde las 2:00): busca el coche abandonado con puertas abiertas y luces parpadeantes al noroeste del Starlet Motel, sigue el rastro de ropa hasta el haz de luz, habla con la mujer y de vuelta al coche el OVNI te abduce. Trofeo «The Truth Is Out There».",
-  "Parte 2, el sueño: duerme en un piso franco con el mismo personaje hasta soñar. Sala de huevos agachado por la izquierda, gira la Tierra, anota tu código contando las rayas luminosas (cambia en cada partida), panel 4-3-4-3-1 y palanca, leche de la izquierda a la máquina de la derecha; no abras la puerta central.",
-  "Parte 3, laboratorio real: recinto vallado junto a la torre de radio de Southpoint Airfield, al sur de Hamlet. Guarda partida antes, entra con tu código, repite panel y leche, cúrate al máximo, coge al alien y huye del gas hasta el exterior. Recompensa: salud, resistencia y Focus máximos permanentes.",
+  ["Parte 1, abducción (capítulo 2 en adelante, solo y de madrugada, desde las 2:00): busca el coche abandonado con puertas abiertas y luces parpadeantes al noroeste del Starlet Motel, sigue el rastro de ropa hasta el haz de luz, habla con la mujer y de vuelta al coche el OVNI te abduce. Trofeo «The Truth Is Out There».", [["random-event-815", "Ver el coche abandonado en el mapa"], ["random-event-819", "Ver el punto alternativo"]]],
+  ["Parte 2, el sueño: duerme en un piso franco con el mismo personaje hasta soñar. Sala de huevos agachado por la izquierda, gira la Tierra, anota tu código contando las rayas luminosas (cambia en cada partida), panel 4-3-4-3-1 y palanca, leche de la izquierda a la máquina de la derecha; no abras la puerta central.", []],
+  ["Parte 3, laboratorio real: recinto vallado junto a la torre de radio de Southpoint Airfield, al sur de Hamlet. Guarda partida antes, entra con tu código, repite panel y leche, cúrate al máximo, coge al alien y huye del gas hasta el exterior. Recompensa: salud, resistencia y Focus máximos permanentes.", [["easter-egg-019", "Ver el laboratorio en el mapa"]]],
 ];
 const desaparecidos = [
-  "Capítulo 2, Port Gellhorn: examina los carteles de desaparecidos en la recepción del Starlet Motel. Se añade la línea Kelly County Tip Line (555-MISSING).",
-  "Almacén frente al taller de Moses: entra a rastras por el lateral derecho y fotografía las tres fotos enmarcadas de las taquillas.",
-  "Encuentra y denuncia los tres cuerpos: Susanne Keeble en el maletero del coche rosa PRTYGRL del desguace, Patrick Murray bajo las tablas de la caravana azul y Donald Miller en el coche hundido del estanque (ojo con los caimanes).",
-  "Desenlace: el operador es Alvan West, el asesino. Acompañado, tu pareja lo mata en el almacén; solo, te secuestra y tu pareja te rescata en la mina de Lummox County siguiendo las luces verdes. Sin dinero; cuenta para Strangers & Freaks y mejora la relación.",
+  ["Capítulo 2, Port Gellhorn: examina los carteles de desaparecidos en la recepción del Starlet Motel. Se añade la línea Kelly County Tip Line (555-MISSING).", []],
+  ["Almacén frente al taller de Moses: entra a rastras por el lateral derecho y fotografía las tres fotos enmarcadas de las taquillas.", [["random-event-027", "Ver «Investigar las fotos» en el mapa"]]],
+  ["Encuentra y denuncia los tres cuerpos: Susanne Keeble en el maletero del coche rosa PRTYGRL del desguace, Patrick Murray bajo las tablas de la caravana azul y Donald Miller en el coche hundido del estanque (ojo con los caimanes).", [["random-event-044", "Coche rosa PRTYGRL"], ["random-event-862", "Caravana"], ["random-event-043", "Coche hundido"]]],
+  ["Desenlace: el operador es Alvan West, el asesino. Acompañado, tu pareja lo mata en el almacén; solo, te secuestra y tu pareja te rescata en la mina de Lummox County siguiendo las luces verdes. Sin dinero; cuenta para Strangers & Freaks y mejora la relación.", [["random-event-687", "Ver el almacén final en el mapa"]]],
 ];
 
 function Bloque({ titulo, filas }) {
@@ -62,7 +62,29 @@ function Bloque({ titulo, filas }) {
   );
 }
 
-export default function Historia() {
+function Pasos({ filas, porId, select }) {
+  return filas.map(([t, puntos]) => (
+    <div className="goal" key={t.slice(0, 24)}>
+      <div>
+        <p>{t}</p>
+        {puntos
+          .filter(([id]) => porId.has(id))
+          .map(([id, etiqueta]) => (
+            <button
+              className="jump"
+              key={id}
+              onClick={() => select?.(porId.get(id))}
+            >
+              📍 {etiqueta}
+            </button>
+          ))}
+      </div>
+    </div>
+  ));
+}
+
+export default function Historia({ items = [], select }) {
+  const porId = new Map(items.map((p) => [p.id, p]));
   const [ver, setVer] = useState(false);
   return (
     <div className="guide">
@@ -93,17 +115,9 @@ export default function Historia() {
             </div>
           ))}
           <h3>Easter egg alienígena paso a paso</h3>
-          {alien.map((t) => (
-            <div className="goal" key={t.slice(0, 24)}>
-              <p>{t}</p>
-            </div>
-          ))}
+          <Pasos filas={alien} porId={porId} select={select} />
           <h3>Desaparecidos de Alvan West (capítulo 2)</h3>
-          {desaparecidos.map((t) => (
-            <div className="goal" key={t.slice(0, 24)}>
-              <p>{t}</p>
-            </div>
-          ))}
+          <Pasos filas={desaparecidos} porId={porId} select={select} />
         </>
       )}
     </div>

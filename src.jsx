@@ -465,15 +465,32 @@ function App() {
     // encima de FHD), generada uniendo las teselas de zoom 4 del proyecto
     // Open GTA 6 Map (CC BY 4.0) con realce de nitidez. Sustituye a las
     // teselas sueltas: sin cuadros borrosos esperando carga ni costuras.
+    // La imagen completa son 162 megapíxeles (~650 MB decodificada): en el
+    // teléfono eso congela el mapa al cambiar de categoría. En vista
+    // general se usa la mitad (40 MP) y la completa solo al acercar.
+    const src = (half) =>
+      import.meta.env.BASE_URL + "map-" + mode + (half ? "-half" : "") + ".webp";
+    let half = m.getZoom() < 3.5;
     const image = L.imageOverlay(
-      import.meta.env.BASE_URL + "map-" + mode + ".webp",
+      src(half),
       [
         [-775, 176],
         [-200, 667],
       ],
       { interactive: false },
     ).addTo(m);
-    return () => image.remove();
+    const swap = () => {
+      const want = m.getZoom() < 3.5;
+      if (want !== half) {
+        half = want;
+        image.setUrl(src(half));
+      }
+    };
+    m.on("zoomend", swap);
+    return () => {
+      m.off("zoomend", swap);
+      image.remove();
+    };
   }, [mode]);
   useEffect(() => {
     if (!names) return;
@@ -894,7 +911,7 @@ function App() {
             </div>
             <section key={listing ? "list" : tab}>
               {tab === 11 ? (
-                <Historia />
+                <Historia items={items} select={select} />
               ) : tab === 10 ? (
                 <Book
                   {...{

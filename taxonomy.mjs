@@ -93,7 +93,7 @@ export const folders = {
   Objetos: {
     ammu: ["Ammu-Nation", "Store", "Ammu-Nation"],
     pickup: ["Armas para recoger", "PackagePlus", "Weapon pickup"],
-    unique: ["Armas únicas", "Star", "Unique Weapon"],
+    unique: ["Armas legendarias", "Star", "Unique Weapon"],
   },
 };
 export const extras = Object.assign({}, ...Object.values(folders));
