@@ -24,13 +24,14 @@ for (const p of data.items)
         p.id,
       );
 console.log(groups.length, data.items.length);
-import { steps, hints } from "./guide.mjs";
+import { steps, hints, trophyNames } from "./guide.mjs";
 import trophies from "./trophies.json" with { type: "json" };
 import animals from "./fauna.json" with { type: "json" };
 import areas from "./areas.json" with { type: "json" };
 import { readFileSync } from "node:fs";
 assert.equal(Object.keys(areas).length, 5);
 assert.equal(hints.length, trophies.length);
+assert.equal(trophyNames.length, 55);
 assert.equal(
   trophies.reduce((sum, r) => sum + r[1], 0),
   1000,

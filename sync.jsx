@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const equal = (a, b) =>
+  a === b ||
+  !!(
+    a &&
+    b &&
+    typeof a === "object" &&
+    typeof b === "object" &&
+    Array.isArray(a) === Array.isArray(b) &&
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every((k) => Object.hasOwn(b, k) && equal(a[k], b[k]))
+  );
 const storage = "viceAtlas.snapshot.v1";
 export function useSync(done, guide, personal, restore) {
   const [status, set] = useState("Conectando…");
@@ -40,6 +50,10 @@ export function useSync(done, guide, personal, restore) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ version, data: merged }),
         });
+        if (r.status === 409) {
+          setTimeout(run, 800);
+          return;
+        }
         if (!r.ok) throw Error();
       }
       if (!equal(now, ref.current)) {

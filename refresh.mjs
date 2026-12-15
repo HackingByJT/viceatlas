@@ -26,6 +26,7 @@ export async function current(seed, cats) {
       if (!Array.isArray(raw) || raw.length < 6000 || !l.items) throw Error();
       const ids = new Map(source.map((i) => [i.id, i]));
       for (const p of raw) {
+        if (p.kind === "weapon") continue;
         const k = classify(p),
           id = p.id;
         if (

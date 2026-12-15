@@ -113,3 +113,7 @@ Blanquea 250.000 $ en billetes marcados mediante contactos.
 Gasta 100.000 $ en tiendas.
 Compra todos los garajes.
 Registra 10 vehículos en Scooter Bros.`.split("\n");
+export const trophyNames =
+  "¡Vice tiene un precio!|Como en el paraíso|Paraíso perdido|Tetas, culos, drogas y dinero|¡Vice City, cariño!|En la cima del mundo, mamá|Hay que saber cuándo bajarse|Confianza|Romper la banca|Asuntos de familia|La caída|Secuestro aéreo|Tormenta de nieve|Un largo camino|Acrobacias ingeniosas|Aprendiz de todo|El tirador|A toda diversión|Dinero antes que prestigio|Picó el anzuelo|Maestría con el mando|Camino a la rehabilitación|No fue un accidente de barco|El jinete solitario|Extraños y locos|Oferta y demanda|¡Gira sobre esto!|Actitud mental positiva|Presa legítima|No toques mi baraja|¡Menudo WAiNK!|Una última cosa|Juntos bajo presión|Terapia de compras|A toda máquina|Pistolero|Atrápame si puedes|Un tanque difícil|Ladrón sigiloso|Retirada máxima|Un golpe clásico|El estado de la diversión|Control de plagas|Al principio…|Delito capital|Vamos a la bolera|Mejor marca personal|Los hechos hablan|Supongo que fue mala suerte|La verdad está ahí fuera|Diez bolos|Diez centavos por dólar|Date un capricho|Cajitas|En el acto".split(
+    "|",
+  );

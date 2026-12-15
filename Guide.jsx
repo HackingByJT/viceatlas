@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { steps, hints } from "./guide.mjs";
+import { steps, hints, trophyNames } from "./guide.mjs";
 import trophies from "./trophies.json";
 import animals from "./fauna.json";
 import { PawPrint, MapPin, Check } from "lucide-react";
@@ -55,7 +55,7 @@ export default function Guide({ tab, tracks, update, view, animal, show }) {
     .filter(
       ([n, b, c, i]) =>
         (!grade || grade === (isFauna ? family(n) : c)) &&
-        match(n + " " + (isFauna ? b : hints[i]), id(i)),
+        match(n + " " + (isFauna ? b : trophyNames[i] + " " + hints[i]), id(i)),
     );
   return (
     <div className="guide">
@@ -132,7 +132,7 @@ export default function Guide({ tab, tracks, update, view, animal, show }) {
           <p>
             {isFauna
               ? "Elige una especie para consultar posibles apariciones. Las fichas incluyen variantes. Marca las que hayas estudiado."
-              : "Marca los que hayas desbloqueado. Incluye spoilers de la historia."}
+              : "Marca los que hayas desbloqueado. Los títulos traducidos son orientativos. Incluye detalles de la historia."}
           </p>
           {isFauna && (
             <select
@@ -186,7 +186,8 @@ export default function Guide({ tab, tracks, update, view, animal, show }) {
                 </button>
               ) : (
                 <div>
-                  <strong>{n}</strong>
+                  <strong>{trophyNames[i]}</strong>
+                  <small>{n}</small>
                   <small>
                     {c} · {b} G
                   </small>
