@@ -75,6 +75,9 @@ export function useDetail(map, mode, names) {
       // se ven pálidos y sin nombres de calle al acercar.
       minZoom: 3,
       maxZoom: 8,
+      // Sobre la imagen única (overlayPane): en tilePane el detalle
+      // quedaba tapado por la imagen y no se veían edificios ni calles.
+      pane: "overlayPane",
       zIndex: 8,
       keepBuffer: 1,
       updateWhenIdle: true,
