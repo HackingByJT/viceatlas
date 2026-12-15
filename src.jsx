@@ -457,7 +457,7 @@ function App() {
   }, []);
   useEffect(() => {
     const m = map.current;
-    // Imagen única del mapa en alta resolución (7.856 x 9.200 px, muy por
+    // Imagen única del mapa en alta resolución (11.784 x 13.800 px, muy por
     // encima de FHD), generada uniendo las teselas de zoom 4 del proyecto
     // Open GTA 6 Map (CC BY 4.0) con realce de nitidez. Sustituye a las
     // teselas sueltas: sin cuadros borrosos esperando carga ni costuras.

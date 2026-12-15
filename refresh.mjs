@@ -1,5 +1,5 @@
 import { classify, supplement, natives } from "./taxonomy.mjs";
-const cacheName = "viceatlas-catalog-v9" + import.meta.env.BASE_URL,
+const cacheName = "viceatlas-catalog-v10" + import.meta.env.BASE_URL,
   path = import.meta.env.BASE_URL + "local-catalog";
 export async function current(seed, cats) {
   try {
@@ -43,7 +43,11 @@ export async function current(seed, cats) {
           continue;
         const old = ids.get(id),
           loc = l.items[id] || {};
+        // El nombre local en español manda en las efigies del mono
+        // zorrillo: la fuente las llama «Efigie del Skunk Ape» y así no
+        // salían buscando «mono zorrillo».
         const title =
+          (old?.title?.includes("mono zorrillo") && old.title) ||
           loc.n ||
           l.names?.[p.name] ||
           old?.title ||

@@ -4,12 +4,12 @@ from PIL import Image, ImageFilter, ImageEnhance
 
 # Teselas zoom 4 del proyecto Open GTA 6 Map (CC BY 4.0): cada una cubre
 # 16 unidades del mapa y trae 1024 px. Se unen en una sola imagen de
-# 16 px por unidad (7.856 x 9.200 px, muy por encima de FHD) con
+# 24 px por unidad (11.784 x 13.800 px, muy por encima de FHD) con
 # realce de nitidez, para que el fondo se vea nítido a cualquier zoom sin
 # depender de que carguen cientos de teselas sueltas.
 Z = 4
 TILE_UNITS = 256 // 2**Z          # 16
-PX_PER_UNIT = 16
+PX_PER_UNIT = 24
 TILE_PX = TILE_UNITS * PX_PER_UNIT  # 384
 X0, X1, Y0, Y1 = 176, 667, 200, 775  # límites del mapa en ViceAtlas
 TX0, TX1 = X0 // TILE_UNITS, X1 // TILE_UNITS
