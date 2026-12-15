@@ -12,7 +12,7 @@ def district(x,y):
  for _,a,b,c,d,n,r in rings:
   if a<=x<=b and c<=y<=d and sum((v>y)!=(j>y) and x<(i-u)*(y-v)/(j-v)+u for (u,v),(i,j) in zip(r,r[1:]+r[:1]))%2:return n
  return ''
-cats={k['key']:[l['kinds'].get(k['key'],k['name']),k['colour'],k['icon']] for k in read('categories.json')['kinds'] if k['group']=='Collectibles' or k['key'] in ['stunt','race','fishing','easteregg','basejump','arcade','safehouse']}
+cats={k['key']:[l['kinds'].get(k['key'],k['name']),k['colour'],k['icon']] for k in read('categories.json')['kinds'] if k['group']=='Collectibles' or k['key'] in ['stunt','race','fishing','easteregg','basejump','arcade','safehouse','food','transport','shop','civic','leisure','bank','safe','building']}
 items=[]
 for p in read('locations.json'):
  k=p['kind']

@@ -30,7 +30,11 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource/barlow-condensed/800-italic.css";
+import "@fontsource/barlow-condensed/700.css";
 import "./style.css";
+import towns from "./towns.json";
+import { groups, counties } from "./groups.mjs";
+import { MapPinned, ListFilter, List, RotateCcw } from "lucide-react";
 import L from "leaflet";
 import { MarkerClusterGroup } from "leaflet.markercluster";
 import { cats, items } from "./data.json";
@@ -64,13 +68,17 @@ function App() {
     map = useRef(),
     file = useRef();
   const [open, O] = state(innerWidth > 720),
-    [mode, B] = state("night"),
+    [mode, B] = state("day"),
     [active, A] = state([initial?.k || "card"]),
     [q, Q] = state(""),
     [hide, H] = state(false),
     [sel, S] = state(initial),
     [limit, R] = state(50),
     [list, T] = state(false);
+  const [expanded, E] = state([]),
+    [names, N] = state(true),
+    [tab, Tab] = state(0),
+    [only, Only] = state(false);
   const [done, D] = state(() => {
     try {
       return new Set(
@@ -151,6 +159,61 @@ function App() {
     };
   }, [mode]);
   useEffect(() => {
+    if (!names) return;
+    const m = map.current;
+    const layer = L.layerGroup().addTo(m);
+    function draw() {
+      layer.clearLayers();
+      const occupied = [];
+      for (const a of [...counties, ...towns]) {
+        const { x, y } = m.latLngToLayerPoint(coord(a));
+        const width = a.name.length * (a.county ? 7 : 6) + 10;
+        if (
+          occupied.some(
+            (b) =>
+              Math.abs(b.y - y) < 21 &&
+              Math.abs(b.x - x) < (b.width + width) / 2,
+          )
+        )
+          continue;
+        occupied.push({ x, y, width });
+        L.marker(coord(a), {
+          interactive: false,
+          keyboard: false,
+          pane: "tooltipPane",
+          icon: L.divIcon({
+            className: "geo " + (a.county ? "county" : ""),
+            html: a.name,
+            iconSize: [width, 20],
+          }),
+        }).addTo(layer);
+      }
+    }
+    draw();
+    m.on("zoomend", draw);
+    return () => {
+      m.off("zoomend", draw);
+      layer.remove();
+    };
+  }, [names]);
+  useEffect(() => {
+    const deck = L.layerGroup().addTo(map.current);
+    filtered
+      .filter((p) => p.k === "card")
+      .forEach((p) => {
+        L.marker(coord(p), {
+          title: p.title,
+          keyboard: false,
+          riseOnHover: true,
+          icon: L.divIcon({
+            className: "playing " + (done.has(p.id) ? "found" : ""),
+            html: "<span></span>",
+            iconSize: [26, 26],
+          }),
+        })
+          .on("click", () => select(p))
+          .addTo(deck);
+      });
     const group = new MarkerClusterGroup({
       maxClusterRadius: 43,
       showCoverageOnHover: false,
@@ -163,19 +226,24 @@ function App() {
         }),
     });
     group.addLayers(
-      filtered.map((p) => {
-        const [title, color, icon] = cats[p.k];
-        const el = document.createElement("div");
-        el.textContent = done.has(p.id) ? "✓" : icon;
-        el.style.background = done.has(p.id) ? "#4ccca0" : color;
-        return L.marker(coord(p), {
-          title: p.title,
-          icon: L.divIcon({ html: el, className: "dot", iconSize: [32, 32] }),
-        }).on("click", () => select(p));
-      }),
+      filtered
+        .filter((p) => p.k !== "card")
+        .map((p) => {
+          const [title, color, icon] = cats[p.k];
+          const el = document.createElement("div");
+          el.textContent = done.has(p.id) ? "✓" : icon;
+          el.style.background = done.has(p.id) ? "#4ccca0" : color;
+          return L.marker(coord(p), {
+            title: p.title,
+            icon: L.divIcon({ html: el, className: "dot", iconSize: [32, 32] }),
+          }).on("click", () => select(p));
+        }),
     );
     group.addTo(map.current);
-    return () => group.remove();
+    return () => {
+      group.remove();
+      deck.remove();
+    };
   }, [filtered]);
   useEffect(() => {
     if (!sel) return;
@@ -213,196 +281,343 @@ function App() {
     reset();
     T(true);
     A(["card"]);
+    Tab(1);
     O(true);
   }
   const listing = list || !!q;
+  function switchTab(t) {
+    reset();
+    Tab(t);
+    T(t === 1);
+    Only(false);
+  }
+  function flip(ks) {
+    close();
+    A((active) =>
+      ks.every((k) => active.includes(k))
+        ? active.filter((k) => !ks.includes(k))
+        : [...new Set([...active, ...ks])],
+    );
+  }
+  function view(ks) {
+    switchTab(1);
+    A(ks);
+  }
+  const tally = Object.fromEntries(keys.map((k) => [k, 0]));
+  for (const p of items) if (done.has(p.id)) tally[p.k]++;
+  const total = (ks, data) => ks.reduce((n, k) => n + data[k], 0);
+  const visibleGroups = groups.filter(
+    ([n, i, ks]) => !only || ks.some((k) => active.includes(k)),
+  );
+
   return (
     <main>
       {open && (
-        <aside>
-          <header>
-            <i>
-              <TreePalm size={32} />
-            </i>
-            <em>
-              VICE<span>ATLAS</span>
-            </em>
-            <button aria-label="Cerrar panel" onClick={() => O(false)}>
-              <ChevronLeft />
-            </button>
-          </header>
-          <section key={listing ? "list" : "cats"}>
-            <h1>
-              Mapa de Leonida <span>VI</span>
-            </h1>
-            <label>
-              <Search size={18} />
-              <input
-                value={q}
-                placeholder="Buscar en todo el mapa"
-                onChange={(e) => {
-                  Q(e.target.value);
-                  R(50);
-                  close();
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && filtered.length) select(filtered[0]);
-                }}
-              />
-              {q && (
-                <button onClick={reset}>
-                  <X size={16} />
-                </button>
-              )}
-            </label>
-            <button className="album" onClick={cards}>
-              <GalleryVerticalEnd size={18} />
-              Álbum de cartas
-              <small>
-                {items.filter((p) => p.k === "card" && done.has(p.id)).length} /{" "}
-                {counts.card}
-              </small>
-            </button>
-            <div className="heading">
-              {listing ? filtered.length + " resultados" : "Categorías"}
-              <button
-                onClick={() => {
-                  reset();
-                  T(!listing);
-                }}
-              >
-                {listing ? "Ver categorías" : "Ver lista"}
+        <>
+          <button
+            className="shade"
+            aria-label="Volver al mapa"
+            onClick={() => O(false)}
+          />
+          <aside>
+            <header>
+              <i>
+                <TreePalm size={32} />
+              </i>
+              <em>
+                VICE<span>ATLAS</span>
+              </em>
+              <button aria-label="Cerrar panel" onClick={() => O(false)}>
+                <X />
               </button>
-            </div>
-            {listing ? (
-              <>
-                {filtered.slice(0, limit).map((p) => (
+            </header>
+            <div className="top">
+              <div className="tabs">
+                {["Todas las categorías", "Lista", "Progreso"].map((n, i) => (
                   <button
-                    className="entry"
-                    key={p.id}
-                    onClick={() => select(p)}
+                    key={n}
+                    aria-pressed={listing ? i === 1 : tab === i}
+                    onClick={() => switchTab(i)}
                   >
-                    <span>
-                      {done.has(p.id) ? "✓ " : ""}#{number(p)} ·{" "}
-                      {p.zone || cats[p.k][0]}
-                    </span>
-                    {p.title}
+                    {n}
                   </button>
                 ))}
-                {limit < filtered.length && (
-                  <button className="album" onClick={() => R(limit + 50)}>
-                    Ver más
+              </div>
+              <label>
+                <Search size={18} />
+                <input
+                  value={q}
+                  placeholder="Buscar en todo el mapa"
+                  onChange={(e) => {
+                    Q(e.target.value);
+                    R(50);
+                    close();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && filtered.length)
+                      select(filtered[0]);
+                  }}
+                />
+                {q && (
+                  <button onClick={reset}>
+                    <X size={16} />
                   </button>
                 )}
-              </>
-            ) : (
-              <>
-                <button
-                  className="all"
-                  onClick={() => {
-                    close();
-                    A(active.length ? [] : keys);
-                  }}
-                >
-                  {active.length ? "Ocultar todo" : "Mostrar todo"}
-                </button>
-                {keys.map((k) => (
+              </label>
+              {!listing && tab === 0 && (
+                <div className="quick">
+                  <button aria-pressed={only} onClick={() => Only(!only)}>
+                    <ListFilter size={14} />
+                    Activos
+                  </button>
                   <button
-                    key={k}
-                    className="row"
-                    aria-pressed={active.includes(k)}
-                    style={{ "--c": cats[k][1] }}
+                    aria-pressed={hide}
                     onClick={() => {
                       close();
-                      A(
-                        active.includes(k)
-                          ? active.filter((t) => t !== k)
-                          : [...active, k],
-                      );
+                      H(!hide);
                     }}
                   >
-                    <b>{cats[k][2]}</b>
-                    {cats[k][0]}
-                    <small>{counts[k]}</small>
-                    <u>{active.includes(k) && <Check size={14} />}</u>
+                    {hide ? "Ver encontrados" : "Solo pendientes"}
                   </button>
-                ))}
-              </>
-            )}
-          </section>
-          <footer>
-            <strong>
-              <Trophy size={18} color="#ff5897" />
-              Mi progreso
-              <small>
-                {done.size} / {items.length}
-              </small>
-            </strong>
-            <div>
-              <div style={{ width: (100 * done.size) / items.length + "%" }} />
+                  <button
+                    onClick={() => {
+                      close();
+                      A(active.length ? [] : keys);
+                    }}
+                  >
+                    {active.length ? "Ocultar todo" : "Mostrar todo"}
+                  </button>
+                </div>
+              )}
+              {listing && (
+                <div className="summary">
+                  {filtered.length} resultados{" "}
+                  <button onClick={() => switchTab(0)}>Ver categorías</button>
+                </div>
+              )}
             </div>
-            <strong>
-              <button
-                onClick={() => {
-                  H(!hide);
-                  close();
+            <section key={listing ? "list" : tab}>
+              {listing ? (
+                <>
+                  {!filtered.length && (
+                    <p>No hay resultados con estos filtros.</p>
+                  )}
+                  {filtered.slice(0, limit).map((p) => (
+                    <button
+                      className="entry"
+                      key={p.id}
+                      onClick={() => select(p)}
+                    >
+                      <span>
+                        {done.has(p.id) ? "✓ " : ""}#{number(p)} ·{" "}
+                        {p.zone || cats[p.k][0]}
+                      </span>
+                      {p.title}
+                    </button>
+                  ))}
+                  {limit < filtered.length && (
+                    <button className="album" onClick={() => R(limit + 50)}>
+                      Ver más
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  {visibleGroups.map(([name, Icon, ks]) => {
+                    const on = ks.some((k) => active.includes(k)),
+                      full = ks.every((k) => active.includes(k)),
+                      show = expanded.includes(name);
+                    return (
+                      <div key={name} className="family">
+                        <div className={"familyHead " + (on ? "on" : "")}>
+                          <button
+                            aria-expanded={show}
+                            onClick={() =>
+                              E(
+                                show
+                                  ? expanded.filter((v) => v !== name)
+                                  : [...expanded, name],
+                              )
+                            }
+                          >
+                            <Icon size={19} />
+                            {name}
+                          </button>
+                          {tab === 2 ? (
+                            <small>
+                              {total(ks, tally)} / {total(ks, counts)}
+                            </small>
+                          ) : (
+                            <button
+                              className="visibility"
+                              aria-label={
+                                (full ? "Ocultar " : "Mostrar ") + name
+                              }
+                              onClick={() => flip(ks)}
+                            >
+                              {on ? (
+                                <Eye size={20} opacity={full ? 1 : 0.55} />
+                              ) : (
+                                <EyeOff size={20} />
+                              )}
+                            </button>
+                          )}
+                          <button
+                            aria-label={"Desplegar " + name}
+                            onClick={() =>
+                              E(
+                                show
+                                  ? expanded.filter((v) => v !== name)
+                                  : [...expanded, name],
+                              )
+                            }
+                          >
+                            <ChevronDown
+                              size={16}
+                              style={{
+                                transform: show ? "rotate(180deg)" : "",
+                              }}
+                            />
+                          </button>
+                        </div>
+                        {show && (
+                          <div className="children">
+                            {ks.map((k) => (
+                              <div key={k}>
+                                <button onClick={() => view([k])}>
+                                  {k === "card"
+                                    ? "Álbum de cartas"
+                                    : cats[k][0]}
+                                  <small>
+                                    {tally[k]}/{counts[k]}
+                                  </small>
+                                </button>
+                                <button
+                                  aria-label={"Alternar " + cats[k][0]}
+                                  onClick={() => flip([k])}
+                                >
+                                  {active.includes(k) ? (
+                                    <Eye size={17} />
+                                  ) : (
+                                    <EyeOff size={17} />
+                                  )}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {only && !visibleGroups.length && (
+                    <button className="album" onClick={() => Only(false)}>
+                      Ver todas las categorías
+                    </button>
+                  )}
+                  {tab === 2 && (
+                    <button
+                      className="album"
+                      onClick={() => {
+                        if (
+                          confirm("¿Borrar todo tu progreso en este navegador?")
+                        )
+                          save(new Set());
+                      }}
+                    >
+                      <RotateCcw size={16} />
+                      Reiniciar progreso
+                    </button>
+                  )}
+                </>
+              )}
+            </section>
+            <footer>
+              <strong>
+                <Trophy size={18} color="#ff5897" />
+                Mi progreso
+                <small>
+                  {done.size} / {items.length}
+                </small>
+              </strong>
+              <div>
+                <div
+                  style={{ width: (100 * done.size) / items.length + "%" }}
+                />
+              </div>
+              <strong>
+                <button
+                  onClick={() => {
+                    H(!hide);
+                    close();
+                  }}
+                >
+                  {hide ? <Eye /> : <EyeOff />}
+                  {hide ? "Ver encontrados" : "Solo pendientes"}
+                </button>
+                <a
+                  aria-label="Descargar progreso"
+                  title="Descargar progreso"
+                  download="ViceAtlas.json"
+                  href={
+                    "data:application/json;charset=utf-8," +
+                    encodeURIComponent(JSON.stringify([...done]))
+                  }
+                >
+                  <Download size={18} />
+                </a>
+                <button
+                  title="Importar progreso"
+                  onClick={() => file.current.click()}
+                >
+                  <Upload size={18} />
+                </button>
+              </strong>
+              <input
+                hidden
+                ref={file}
+                type="file"
+                accept=".json"
+                onChange={async (e) => {
+                  const f = e.target.files[0];
+                  if (!f) return;
+                  e.target.value = "";
+                  try {
+                    const a = JSON.parse(await f.text());
+                    if (!Array.isArray(a) || !a.every((i) => valid.has(i)))
+                      throw Error();
+                    save(new Set([...done, ...a]));
+                  } catch {
+                    alert("Selecciona una copia de progreso de ViceAtlas.");
+                  }
                 }}
-              >
-                {hide ? <Eye /> : <EyeOff />}
-                {hide ? "Ver encontrados" : "Solo pendientes"}
-              </button>
-              <a
-                aria-label="Descargar progreso"
-                title="Descargar progreso"
-                download="ViceAtlas.json"
-                href={
-                  "data:application/json;charset=utf-8," +
-                  encodeURIComponent(JSON.stringify([...done]))
-                }
-              >
-                <Download size={18} />
-              </a>
-              <button
-                title="Importar progreso"
-                onClick={() => file.current.click()}
-              >
-                <Upload size={18} />
-              </button>
-            </strong>
-            <input
-              hidden
-              ref={file}
-              type="file"
-              accept=".json"
-              onChange={async (e) => {
-                const f = e.target.files[0];
-                if (!f) return;
-                e.target.value = "";
-                try {
-                  const a = JSON.parse(await f.text());
-                  if (!Array.isArray(a) || !a.every((i) => valid.has(i)))
-                    throw Error();
-                  save(new Set([...done, ...a]));
-                } catch {
-                  alert("Selecciona una copia de progreso de ViceAtlas.");
-                }
-              }}
-            />
-          </footer>
-        </aside>
+              />
+            </footer>
+          </aside>
+        </>
       )}
       <article>
         <div ref={box} className={"map " + mode} />
         {!open && (
           <button
             className="float menu"
-            aria-label="Abrir panel"
-            onClick={() => O(true)}
+            aria-label="Abrir categorías"
+            onClick={() => {
+              switchTab(0);
+              O(true);
+            }}
           >
             <Menu />
           </button>
         )}
         <nav>
+          <button
+            title="Nombres de lugares"
+            aria-label="Nombres de lugares"
+            aria-pressed={names}
+            onClick={() => N(!names)}
+          >
+            <MapPinned />
+          </button>
           <button onClick={cards}>
             <GalleryVerticalEnd />
             Cartas
