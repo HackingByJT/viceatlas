@@ -1,3 +1,4 @@
+import "leaflet/dist/leaflet.css";
 import React, { useState as state, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -30,266 +31,198 @@ import {
 import "@fontsource-variable/inter";
 import "@fontsource/barlow-condensed/800-italic.css";
 import "./style.css";
-import map from "./map.png";
-const types = [
-  [
-    "Misiones",
-    Star,
-    "#ff518f",
-    "Primera parada|Golpe en el puerto|Noche de neón|La entrega|Negocios en la bahía",
-    40,
-    36,
-    54,
-    60,
-    74,
-    43,
-    22,
-    62,
-    57,
-    20,
-  ],
-  [
-    "Lugares de interés",
-    Camera,
-    "#36d4ef",
-    "Aeropuerto internacional|Faro de Ocean Beach|Mirador de la bahía|Estadio de Vice City|Reserva natural|Museo de arte",
-    18,
-    43,
-    70,
-    77,
-    62,
-    36,
-    32,
-    22,
-    9,
-    28,
-    46,
-    45,
-  ],
-  [
-    "Coleccionables",
-    Diamond,
-    "#ac83ff",
-    "Diamante del canal|Tesoro del muelle|Alijo del oeste|Joya de la playa|Paquete perdido|Tesoro de los cayos",
-    26,
-    31,
-    62,
-    66,
-    12,
-    57,
-    80,
-    22,
-    38,
-    73,
-    55,
-    93,
-  ],
-  [
-    "Vehículos",
-    Car,
-    "#ff974d",
-    "Garaje del centro|Alquiler de deportivos|Taller de Little Havana|Marina del norte|Garaje sur",
-    35,
-    48,
-    73,
-    57,
-    24,
-    77,
-    48,
-    11,
-    36,
-    87,
-  ],
-  [
-    "Propiedades",
-    House,
-    "#39dfac",
-    "Villa de Star Island|Apartamento de lujo|Casa del lago|Ático de Downtown|Villa del canal",
-    65,
-    26,
-    77,
-    34,
-    15,
-    70,
-    44,
-    53,
-    27,
-    15,
-  ],
-  [
-    "Tiendas",
-    ShoppingBag,
-    "#ffcc51",
-    "Boutique Ocean Drive|Mercado latino|Centro comercial|Tienda del aeropuerto",
-    71,
-    66,
-    32,
-    58,
-    46,
-    26,
-    25,
-    49,
-  ],
-  [
-    "Actividades",
-    Flag,
-    "#608fff",
-    "Circuito urbano|Carrera costera|Ruta por los humedales|Regata de la bahía",
-    37,
-    13,
-    67,
-    84,
-    6,
-    46,
-    56,
-    49,
-  ],
-  [
-    "Restaurantes",
-    Utensils,
-    "#ff7166",
-    "Café Cubano|Terraza del mar|Diner del norte|Bar del puerto",
-    39,
-    64,
-    75,
-    15,
-    17,
-    22,
-    48,
-    66,
-  ],
-];
-import { GalleryVerticalEnd as Cards } from "lucide-react";
-const album = [
-  [
-    "Aeropuerto",
-    19,
-    48,
-    "Bajo la marquesina de llegadas, junto al banco azul.",
-  ],
-  [
-    "Little Havana",
-    28,
-    60,
-    "En el patio de la cafetería, sobre la mesa de dominó.",
-  ],
-  ["Downtown", 43, 46, "En la base de la escalera del paseo marítimo."],
-  ["Star Island", 62, 39, "En el extremo del embarcadero que mira al puente."],
-  ["Vice Beach", 76, 39, "Al pie de la torre de vigilancia, del lado del mar."],
-  ["Puerto", 51, 56, "En la garita de acceso, junto a la barrera amarilla."],
-  ["Ocean Beach", 69, 69, "Sobre el mostrador del quiosco frente al paseo."],
-  [
-    "Little Haiti",
-    39,
-    25,
-    "Detrás del mural del mercado, junto a la entrada lateral.",
-  ],
-];
-const cardType = types.length;
-types.push([
-  "Cartas coleccionables",
-  Cards,
-  "#ff8ad3",
-  album.map(([zone], i) => "Carta 0" + (i + 1) + " · " + zone).join("|"),
-  ...album.flatMap(([, x, y]) => [x, y]),
-]);
-const points = types.flatMap(([cat, I, c, n, ...xy], t) =>
-  n
-    .split("|")
-    .map((name, i) => ({
-      name,
-      I,
-      c,
-      t,
-      cat,
-      hint: t === cardType ? album[i][3] : null,
-      x: xy[i * 2],
-      y: xy[i * 2 + 1],
-    })),
+import L from "leaflet";
+import { MarkerClusterGroup } from "leaflet.markercluster";
+import { cats, items } from "./data.json";
+import { GalleryVerticalEnd, Sun, Moon, Download, Upload } from "lucide-react";
+const keys = ["card", ...Object.keys(cats).filter((k) => k !== "card")];
+const counts = Object.fromEntries(
+  keys.map((k) => [k, items.filter((i) => i.k === k).length]),
 );
-const all = types.map((_, i) => i);
-const labels = [
-  ["VICE CITY", 43, 41],
-  ["Vice Beach", 76, 50],
-  ["Little Havana", 26, 55],
-  ["Port VC", 54, 64],
-  ["Ocean Beach", 70, 72],
-  ["Star Island", 63, 30],
-  ["Little Haiti", 34, 29],
-  ["Viceport", 35, 81],
-  ["Venetian Islands", 59, 16],
-];
 const norm = (s) =>
   s
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+const number = (p) => p.id.split("-").pop();
+const base = "https://gta6.fbritoferreira.com/";
+const valid = new Set(items.map((p) => p.id));
+const storeKey = "viceAtlas.leonida.v1";
+const coord = (p) => [-p.y, p.x];
+const bounds = [
+  [-775, 176],
+  [-217, 631],
+];
+const link = new URLSearchParams(location.search).get("id");
+const initial = items.find((p) => p.id === link);
+items.forEach(
+  (p) =>
+    (p.search = norm([p.id, p.zone, p.title, cats[p.k][0], p.hint].join(" "))),
+);
 function App() {
-  const [open, O] = state(innerWidth > 720),
-    [active, A] = state(all),
-    [q, Q] = state(""),
-    [sel, S] = state(null),
-    [done, D] = state(JSON.parse(localStorage.viceDone || "[]")),
-    [hide, H] = state(false),
-    [layer, L] = state(false),
-    [dark, B] = state(false),
-    [names, N] = state(true),
-    [full, F] = state(false),
-    [info, M] = state(false);
   const box = useRef(),
-    drag = useRef(),
-    [size, R] = state([0, 0]),
-    [[z, x, y], V] = state([1, 0, 0]);
-  useEffect(() => {
-    let r = new ResizeObserver(([{ contentRect: b }]) =>
-      R([b.width, b.height]),
-    );
-    r.observe(box.current);
-    document.onfullscreenchange = () => F(!!document.fullscreenElement);
-    return () => r.disconnect();
-  }, []);
-  const [w, h] = size,
-    d = Math.max(w, h) * z,
-    clip = (n, a) => Math.max(-a, Math.min(n, a)),
-    dx = clip(x, (d - w) / 2),
-    dy = clip(y, (d - h) / 2);
-  const zoom = (k) => {
-    let a = Math.max(1, Math.min(5, z * k));
-    V([a, (dx * a) / z, (dy * a) / z]);
-  };
-  const dialog = useRef();
-  const [pending, P] = state(false),
-    [query, U] = state("");
-  const cards = points.filter((p) => p.t === cardType);
-  const matches = cards.filter(
-    (p) =>
-      (!pending || !done.includes(p.name)) &&
-      norm(p.name).includes(norm(query.trim())),
+    map = useRef(),
+    file = useRef();
+  const [open, O] = state(innerWidth > 720),
+    [mode, B] = state("night"),
+    [active, A] = state([initial?.k || "card"]),
+    [q, Q] = state(""),
+    [hide, H] = state(false),
+    [sel, S] = state(initial),
+    [limit, R] = state(50),
+    [list, T] = state(false);
+  const [done, D] = state(() => {
+    try {
+      return new Set(
+        JSON.parse(localStorage.getItem(storeKey) || "[]").filter((x) =>
+          valid.has(x),
+        ),
+      );
+    } catch {
+      return new Set();
+    }
+  });
+  const terms = norm(q.trim()).split(/\s+/);
+  const filtered = React.useMemo(
+    () =>
+      items.filter(
+        (p) =>
+          (!hide || !done.has(p.id)) &&
+          (q.trim()
+            ? terms.every((s) => p.search.includes(s))
+            : active.includes(p.k)),
+      ),
+    [q, active, hide, done],
   );
-  const results = points.filter((p) =>
-    norm(p.name + " " + p.cat).includes(norm(q.trim())),
-  );
-  const toggle = (list, item) =>
-    list.includes(item) ? list.filter((i) => i !== item) : [...list, item];
-  function focus(p) {
+  function select(p) {
     S(p);
-    Q("");
-    A([...new Set([...active, p.t])]);
-    H(false);
     if (innerWidth <= 720) O(false);
-    V([
-      1.65,
-      (50 - p.x) * Math.max(w, h) * 0.0165,
-      (50 - p.y) * Math.max(w, h) * 0.0165,
-    ]);
+    history.replaceState(null, "", "?id=" + encodeURIComponent(p.id));
+    map.current.setView(coord(p), Math.max(5, map.current.getZoom()), {
+      animate: false,
+    });
+    if (innerWidth <= 720)
+      map.current.panBy([0, Math.min(135, innerHeight * 0.18)], {
+        animate: false,
+      });
   }
+  function close() {
+    S(null);
+    history.replaceState(null, "", location.pathname);
+  }
+  useEffect(() => {
+    const m = (map.current = L.map(box.current, {
+      crs: L.CRS.Simple,
+      minZoom: 0,
+      maxZoom: 7,
+      attributionControl: false,
+      zoomControl: false,
+      maxBounds: [
+        [-950, 0],
+        [0, 850],
+      ],
+      zoomSnap: 0.5,
+    }).fitBounds(bounds));
+    if (initial) select(initial);
+    m.on("click", close);
+    const ro = new ResizeObserver(() => m.invalidateSize());
+    ro.observe(box.current);
+    return () => {
+      ro.disconnect();
+      m.remove();
+    };
+  }, []);
+  useEffect(() => {
+    const m = map.current,
+      opts = { tileSize: 256, noWrap: true, bounds, maxZoom: 7 };
+    const low = L.tileLayer("/base/" + mode + "-{z}-{y}-{x}.webp", {
+      ...opts,
+      maxNativeZoom: 2,
+    }).addTo(m);
+    const hi = L.tileLayer(base + "tiles/" + mode + "/{z}/{z},{y},{x}.webp", {
+      ...opts,
+      minZoom: 3,
+      maxNativeZoom: 5,
+      zIndex: 3,
+    }).addTo(m);
+    return () => {
+      low.remove();
+      hi.remove();
+    };
+  }, [mode]);
+  useEffect(() => {
+    const group = new MarkerClusterGroup({
+      maxClusterRadius: 43,
+      showCoverageOnHover: false,
+      animate: false,
+      iconCreateFunction: (c) =>
+        L.divIcon({
+          className: "bubble",
+          html: String(c.getChildCount()),
+          iconSize: [41, 41],
+        }),
+    });
+    group.addLayers(
+      filtered.map((p) => {
+        const [title, color, icon] = cats[p.k];
+        const el = document.createElement("div");
+        el.textContent = done.has(p.id) ? "✓" : icon;
+        el.style.background = done.has(p.id) ? "#4ccca0" : color;
+        return L.marker(coord(p), {
+          title: p.title,
+          icon: L.divIcon({ html: el, className: "dot", iconSize: [32, 32] }),
+        }).on("click", () => select(p));
+      }),
+    );
+    group.addTo(map.current);
+    return () => group.remove();
+  }, [filtered]);
+  useEffect(() => {
+    if (!sel) return;
+    const ring = L.circleMarker(coord(sel), {
+      radius: 24,
+      color: "#ff538e",
+      weight: 4,
+      fillOpacity: 0.12,
+      interactive: false,
+      pane: "tooltipPane",
+    }).addTo(map.current);
+    return () => ring.remove();
+  }, [sel]);
+  function save(next) {
+    D(next);
+    try {
+      localStorage.setItem(storeKey, JSON.stringify([...next]));
+    } catch {
+      alert("No se pudo guardar. Descarga una copia del progreso.");
+    }
+  }
+  function toggle(id) {
+    let next = new Set(done);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    save(next);
+    if (hide) close();
+  }
+  function reset() {
+    Q("");
+    R(50);
+    close();
+  }
+  function cards() {
+    reset();
+    T(true);
+    A(["card"]);
+    O(true);
+  }
+  const listing = list || !!q;
   return (
     <main>
       {open && (
         <aside>
           <header>
             <i>
-              <TreePalm size={34} strokeWidth={2.5} />
+              <TreePalm size={32} />
             </i>
             <em>
               VICE<span>ATLAS</span>
@@ -298,165 +231,168 @@ function App() {
               <ChevronLeft />
             </button>
           </header>
-          <section>
+          <section key={listing ? "list" : "cats"}>
             <h1>
-              Mapa de GTA <span>VI</span>
+              Mapa de Leonida <span>VI</span>
             </h1>
             <label>
-              <Search size={19} />
+              <Search size={18} />
               <input
-                placeholder="Buscar ubicaciones..."
                 value={q}
-                onChange={(e) => Q(e.target.value)}
+                placeholder="Buscar en todo el mapa"
+                onChange={(e) => {
+                  Q(e.target.value);
+                  R(50);
+                  close();
+                }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && results.length) focus(results[0]);
+                  if (e.key === "Enter" && filtered.length) select(filtered[0]);
                 }}
               />
               {q && (
-                <button onClick={() => Q("")}>
+                <button onClick={reset}>
                   <X size={16} />
                 </button>
               )}
             </label>
+            <button className="album" onClick={cards}>
+              <GalleryVerticalEnd size={18} />
+              Álbum de cartas
+              <small>
+                {items.filter((p) => p.k === "card" && done.has(p.id)).length} /{" "}
+                {counts.card}
+              </small>
+            </button>
             <div className="heading">
-              {q ? "Resultados" : "Categorías"}
+              {listing ? filtered.length + " resultados" : "Categorías"}
               <button
                 onClick={() => {
-                  A(active.length ? [] : all);
-                  S(null);
-                  Q("");
+                  reset();
+                  T(!listing);
                 }}
               >
-                {active.length ? "Ocultar todo" : "Mostrar todo"}
+                {listing ? "Ver categorías" : "Ver lista"}
               </button>
             </div>
-            {q && !results.length && "Sin coincidencias"}
-            {q
-              ? results.map((p) => (
-                  <button className="row" key={p.name} onClick={() => focus(p)}>
-                    <p.I color={p.c} />
-                    {p.name}
-                  </button>
-                ))
-              : types.map(([cat, I, c, n], i) => (
+            {listing ? (
+              <>
+                {filtered.slice(0, limit).map((p) => (
                   <button
-                    key={cat}
-                    aria-pressed={active.includes(i)}
-                    className="row"
-                    style={{ "--c": c }}
-                    onClick={() => {
-                      A(toggle(active, i));
-                      S(null);
-                    }}
+                    className="entry"
+                    key={p.id}
+                    onClick={() => select(p)}
                   >
-                    <b>
-                      <I size={18} />
-                    </b>
-                    {cat}
-                    <small>{n.split("|").length}</small>
-                    <u>
-                      {active.includes(i) && (
-                        <Check size={13} strokeWidth={3} />
-                      )}
-                    </u>
+                    <span>
+                      {done.has(p.id) ? "✓ " : ""}#{number(p)} ·{" "}
+                      {p.zone || cats[p.k][0]}
+                    </span>
+                    {p.title}
                   </button>
                 ))}
+                {limit < filtered.length && (
+                  <button className="album" onClick={() => R(limit + 50)}>
+                    Ver más
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <button
+                  className="all"
+                  onClick={() => {
+                    close();
+                    A(active.length ? [] : keys);
+                  }}
+                >
+                  {active.length ? "Ocultar todo" : "Mostrar todo"}
+                </button>
+                {keys.map((k) => (
+                  <button
+                    key={k}
+                    className="row"
+                    aria-pressed={active.includes(k)}
+                    style={{ "--c": cats[k][1] }}
+                    onClick={() => {
+                      close();
+                      A(
+                        active.includes(k)
+                          ? active.filter((t) => t !== k)
+                          : [...active, k],
+                      );
+                    }}
+                  >
+                    <b>{cats[k][2]}</b>
+                    {cats[k][0]}
+                    <small>{counts[k]}</small>
+                    <u>{active.includes(k) && <Check size={14} />}</u>
+                  </button>
+                ))}
+              </>
+            )}
           </section>
           <footer>
             <strong>
-              <Trophy size={18} color="#ff5999" />
+              <Trophy size={18} color="#ff5897" />
               Mi progreso
               <small>
-                {done.length} / {points.length}
+                {done.size} / {items.length}
               </small>
             </strong>
             <div>
-              <div
-                style={{ width: (100 * done.length) / points.length + "%" }}
-              />
+              <div style={{ width: (100 * done.size) / items.length + "%" }} />
             </div>
-            <button
-              onClick={() => {
-                H(!hide);
-                S(null);
+            <strong>
+              <button
+                onClick={() => {
+                  H(!hide);
+                  close();
+                }}
+              >
+                {hide ? <Eye /> : <EyeOff />}
+                {hide ? "Ver encontrados" : "Solo pendientes"}
+              </button>
+              <a
+                aria-label="Descargar progreso"
+                title="Descargar progreso"
+                download="ViceAtlas.json"
+                href={
+                  "data:application/json;charset=utf-8," +
+                  encodeURIComponent(JSON.stringify([...done]))
+                }
+              >
+                <Download size={18} />
+              </a>
+              <button
+                title="Importar progreso"
+                onClick={() => file.current.click()}
+              >
+                <Upload size={18} />
+              </button>
+            </strong>
+            <input
+              hidden
+              ref={file}
+              type="file"
+              accept=".json"
+              onChange={async (e) => {
+                const f = e.target.files[0];
+                if (!f) return;
+                e.target.value = "";
+                try {
+                  const a = JSON.parse(await f.text());
+                  if (!Array.isArray(a) || !a.every((i) => valid.has(i)))
+                    throw Error();
+                  save(new Set([...done, ...a]));
+                } catch {
+                  alert("Selecciona una copia de progreso de ViceAtlas.");
+                }
               }}
-            >
-              {hide ? <Eye /> : <EyeOff />}
-              {hide ? "Mostrar encontrados" : "Ocultar encontrados"}
-            </button>
+            />
           </footer>
         </aside>
       )}
-      <article ref={box} onWheel={(e) => zoom(e.deltaY < 0 ? 1.16 : 1 / 1.16)}>
-        <div
-          className="surface"
-          onPointerDown={(e) => {
-            if (e.target.closest("button")) return;
-            drag.current = [e.clientX, e.clientY, dx, dy];
-            e.currentTarget.setPointerCapture(e.pointerId);
-            S(null);
-            L(false);
-            M(false);
-          }}
-          onPointerMove={(e) => {
-            if (drag.current) {
-              let [a, b, c, f] = drag.current;
-              V([z, c + e.clientX - a, f + e.clientY - b]);
-            }
-          }}
-          onLostPointerCapture={() => (drag.current = null)}
-        >
-          <div
-            className="world"
-            style={{
-              width: d,
-              height: d,
-              left: (w - d) / 2 + dx,
-              top: (h - d) / 2 + dy,
-            }}
-          >
-            <img draggable={false} className={dark ? "dark" : ""} src={map} />
-            {names &&
-              labels.map(([n, a, b], i) => (
-                <div
-                  key={n}
-                  className={"place " + (!i ? "city" : "")}
-                  style={{ left: a + "%", top: b + "%" }}
-                >
-                  {n}
-                </div>
-              ))}
-            {points
-              .filter(
-                (p) =>
-                  active.includes(p.t) && (!hide || !done.includes(p.name)),
-              )
-              .map(({ name, I, c, x, y, ...rest }) => (
-                <button
-                  key={name}
-                  title={name}
-                  aria-label={name}
-                  className={"pin " + (sel?.name === name ? "selected" : "")}
-                  style={{
-                    left: x + "%",
-                    top: y + "%",
-                    background: done.includes(name) ? "#414756" : c,
-                  }}
-                  onClick={() =>
-                    rest.hint
-                      ? focus({ name, I, c, x, y, ...rest })
-                      : S({ name, I, c, x, y, ...rest })
-                  }
-                >
-                  {done.includes(name) ? (
-                    <Check />
-                  ) : (
-                    <I size={17} strokeWidth={2.5} />
-                  )}
-                </button>
-              ))}
-          </div>
-        </div>
+      <article>
+        <div ref={box} className={"map " + mode} />
         {!open && (
           <button
             className="float menu"
@@ -466,146 +402,92 @@ function App() {
             <Menu />
           </button>
         )}
-        <button
-          className="albumOpen float"
-          onClick={() => {
-            S(null);
-            L(false);
-            dialog.current.showModal();
-          }}
-        >
-          <Cards size={18} />
-          Cartas · Demo
-        </button>
-        <dialog ref={dialog}>
-          <button
-            className="closeAlbum"
-            aria-label="Cerrar álbum"
-            onClick={() => dialog.current.close()}
-          >
-            <X />
-          </button>
-          <h2>Cartas coleccionables</h2>
-          <p>
-            Demostración · Las pistas y ubicaciones son ficticias. No hay cartas
-            verificadas de GTA VI en este álbum.
-          </p>
-          <label>
-            <Search size={18} />
-            <input
-              placeholder="Buscar por número o zona"
-              value={query}
-              onChange={(e) => U(e.target.value)}
-            />
-          </label>
-          <div className="filters">
-            {cards.filter((p) => done.includes(p.name)).length} de{" "}
-            {cards.length} encontradas
-            <button onClick={() => P(!pending)}>
-              {pending ? "Ver todas" : "Solo pendientes"}
-            </button>
-          </div>
-          {!matches.length && <p>No hay cartas con estos filtros.</p>}
-          <div className="grid">
-            {matches.map((p) => (
-              <button
-                key={p.name}
-                onClick={() => {
-                  dialog.current.close();
-                  focus(p);
-                }}
-              >
-                <strong>
-                  {p.name} {done.includes(p.name) && <Check color="#39dfac" />}
-                </strong>
-                {p.hint}
-                <span>Ver en el mapa →</span>
-              </button>
-            ))}
-          </div>
-        </dialog>
         <nav>
-          <button onClick={() => L(!layer)}>
-            <Layers />
-            {dark ? "Nocturno" : "Satélite"}
-            <ChevronDown size={15} />
+          <button onClick={cards}>
+            <GalleryVerticalEnd />
+            Cartas
           </button>
-          <button
-            aria-label="Pantalla completa"
-            onClick={() =>
-              full
-                ? document.exitFullscreen()
-                : document.documentElement.requestFullscreen()
-            }
-          >
-            {full ? <Minimize /> : <Maximize />}
+          <button onClick={() => B(mode === "night" ? "day" : "night")}>
+            {mode === "night" ? <Sun /> : <Moon />}
+            {mode === "night" ? "Día" : "Noche"}
           </button>
         </nav>
-        {layer && (
-          <div className="float layers">
-            <button onClick={() => B(!dark)}>
-              {dark ? "Satélite" : "Nocturno"}
-            </button>
-            <button onClick={() => N(!names)}>
-              {names ? "Ocultar" : "Mostrar"} nombres
-            </button>
-          </div>
-        )}
         <div className="tools">
+          {document.fullscreenEnabled && (
+            <button
+              title="Pantalla completa"
+              onClick={() =>
+                document.fullscreenElement
+                  ? document.exitFullscreen()
+                  : document.documentElement.requestFullscreen()
+              }
+            >
+              <Maximize />
+            </button>
+          )}
           <button
-            title="Centrar mapa"
+            title="Centrar Leonida"
             onClick={() => {
-              V([1, 0, 0]);
-              S(null);
+              close();
+              map.current.fitBounds(bounds);
             }}
           >
             <LocateFixed />
           </button>
-          <button title="Acercar" onClick={() => zoom(1.3)}>
+          <button title="Acercar" onClick={() => map.current.zoomIn()}>
             <Plus />
           </button>
-          <button title="Alejar" onClick={() => zoom(1 / 1.3)}>
+          <button title="Alejar" onClick={() => map.current.zoomOut()}>
             <Minus />
           </button>
         </div>
-        <button className="about" onClick={() => M(!info)}>
-          <Info size={14} />
-          Mapa no oficial
-        </button>
-        {info && (
-          <div className="float note">
-            Proyecto de fans. El mapa y las {points.length} ubicaciones son
-            ilustrativos y no representan datos confirmados de GTA VI.
-          </div>
-        )}
         {sel && (
-          <div className="float card">
-            <button aria-label="Cerrar" onClick={() => S(null)}>
+          <div className="float card" key={sel.id}>
+            <button aria-label="Cerrar" onClick={close}>
               <X />
             </button>
-            <span style={{ color: sel.c }}>{sel.cat}</span>
-            <h3>{sel.name}</h3>
-            {sel.hint && (
-              <p>
-                <span>Pista ficticia · </span>
-                {sel.hint}
-              </p>
+            <span>
+              {cats[sel.k][0]} #{number(sel)}
+            </span>
+            <h3>{sel.title}</h3>
+            {sel.photo && (
+              <a href={base + sel.photo} target="_blank" rel="noreferrer">
+                <img
+                  src={base + sel.photo}
+                  alt="Captura de la ubicación"
+                  onError={(e) => (e.target.hidden = true)}
+                />
+              </a>
             )}
-            <button
-              onClick={() => {
-                let a = toggle(done, sel.name);
-                D(a);
-                localStorage.viceDone = JSON.stringify(a);
-                if (hide) S(null);
-              }}
+            <strong>
+              {sel.zone} · X {sel.x} · Y {sel.y}
+            </strong>
+            {sel.hint && <p>{sel.hint}</p>}
+            <a
+              href={base + "l/" + sel.id + "/"}
+              target="_blank"
+              rel="noreferrer"
             >
+              Ficha comunitaria ↗
+            </a>
+            <button onClick={() => toggle(sel.id)}>
               <Check />
-              {done.includes(sel.name)
-                ? "Desmarcar encontrado"
-                : "Marcar como encontrado"}
+              {done.has(sel.id) ? "Desmarcar" : "Marcar como encontrado"}
             </button>
           </div>
         )}
+        <div className="source">
+          Adaptación de{" "}
+          <a
+            href="https://github.com/fbritoferreira/gta6"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open GTA 6 Map
+          </a>{" "}
+          · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>{" "}
+          · <a href="https://leafletjs.com">Leaflet</a>
+        </div>
       </article>
     </main>
   );
