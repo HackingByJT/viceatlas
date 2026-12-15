@@ -38,6 +38,7 @@ import "@fontsource/barlow-condensed/800-italic.css";
 import "@fontsource/barlow-condensed/700.css";
 import "./style.css";
 import Guide from "./Guide";
+import Historia from "./Historia";
 import { useSync } from "./sync";
 import { usePlan, useDetail } from "./layers";
 import { Planner } from "./Planner";
@@ -804,11 +805,12 @@ function App() {
                   "Mis lugares",
                   "Rutas",
                   "Glitches",
+                  "Historia",
                 ].map((n, i) => (
                   <button
                     key={n}
-                    aria-pressed={listing ? i === 1 : tab === i}
-                    onClick={() => switchTab(i)}
+                    aria-pressed={listing ? i === 1 : tab === (i === 9 ? 11 : i)}
+                    onClick={() => switchTab(i === 9 ? 11 : i)}
                   >
                     {n}
                   </button>
@@ -891,7 +893,9 @@ function App() {
               )}
             </div>
             <section key={listing ? "list" : tab}>
-              {tab === 10 ? (
+              {tab === 11 ? (
+                <Historia />
+              ) : tab === 10 ? (
                 <Book
                   {...{
                     book,
