@@ -32,6 +32,11 @@ import "@fontsource-variable/inter";
 import "@fontsource/barlow-condensed/800-italic.css";
 import "@fontsource/barlow-condensed/700.css";
 import "./style.css";
+import Guide from "./Guide";
+import areas from "./areas.json";
+import { Map as MapIcon, PawPrint } from "lucide-react";
+const trackingKey = "viceAtlas.guide.v1";
+
 import towns from "./towns.json";
 import { groups, counties } from "./groups.mjs";
 import { MapPinned, ListFilter, List, RotateCcw } from "lucide-react";
@@ -79,6 +84,28 @@ function App() {
     [names, N] = state(true),
     [tab, Tab] = state(0),
     [only, Only] = state(false);
+  const [tracks, setTracks] = state(() => {
+    try {
+      return JSON.parse(localStorage.getItem(trackingKey)) || {};
+    } catch {
+      return {};
+    }
+  });
+  const [borders, setBorders] = state(false),
+    [wild, W] = state(null);
+  function record(obj) {
+    setTracks(obj);
+    try {
+      localStorage.setItem(trackingKey, JSON.stringify(obj));
+    } catch {
+      alert("Guarda una copia del progreso antes de salir.");
+    }
+  }
+  function showAnimal(key, name) {
+    close();
+    W({ key, name });
+    if (innerWidth <= 720) O(false);
+  }
   const [done, D] = state(() => {
     try {
       return new Set(
@@ -142,7 +169,15 @@ function App() {
   }, []);
   useEffect(() => {
     const m = map.current,
-      opts = { tileSize: 256, noWrap: true, bounds, maxZoom: 7 };
+      opts = {
+        tileSize: 256,
+        noWrap: true,
+        bounds: [
+          [-775, 176],
+          [-200, 667],
+        ],
+        maxZoom: 7,
+      };
     const low = L.tileLayer("/base/" + mode + "-{z}-{y}-{x}.webp", {
       ...opts,
       maxNativeZoom: 2,
@@ -197,6 +232,69 @@ function App() {
     };
   }, [names]);
   useEffect(() => {
+    if (!borders) return;
+    const palette = ["#ffe66d", "#ff9cc8", "#5effde", "#ae9fff", "#ff9848"];
+    const lines = L.layerGroup().addTo(map.current);
+    Object.keys(areas)
+      .sort()
+      .forEach((key, i) =>
+        L.geoJSON(areas[key], {
+          coordsToLatLng: ([x, y]) => L.latLng(-y, x),
+          interactive: false,
+          style: {
+            weight: 2,
+            color: "#263042",
+            dashArray: "6 4",
+            fillColor: palette[i],
+            fillOpacity: 0.29,
+          },
+        }).addTo(lines),
+      );
+    return () => {
+      lines.remove();
+    };
+  }, [borders]);
+  useEffect(() => {
+    if (!wild) return;
+    const m = map.current,
+      ctrl = new AbortController(),
+      layer = L.layerGroup().addTo(m);
+    fetch("/fauna/" + wild.key + ".json", { signal: ctrl.signal })
+      .then((r) => r.json())
+      .then((points) => {
+        if (ctrl.signal.aborted) return;
+        const renderer = L.canvas({ padding: 0.3 }).addTo(layer);
+        points.forEach((point) =>
+          L.circleMarker(point, {
+            renderer,
+            interactive: false,
+            radius: 5,
+            weight: 1.5,
+            color: "#17252c",
+            fillColor: "#53ffd1",
+            fillOpacity: 0.95,
+          }).addTo(layer),
+        );
+        m.fitBounds(L.latLngBounds(points), {
+          padding: [40, 85],
+          maxZoom: 5,
+          animate: false,
+        });
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) {
+          alert("No se pudo cargar la fauna");
+          W(null);
+        }
+      });
+    return () => {
+      ctrl.abort();
+      layer.clearLayers();
+      layer.remove();
+    };
+  }, [wild]);
+  useEffect(() => {
+    if (wild) return;
     const deck = L.layerGroup().addTo(map.current);
     filtered
       .filter((p) => p.k === "card")
@@ -231,7 +329,13 @@ function App() {
         .map((p) => {
           const [title, color, icon] = cats[p.k];
           const el = document.createElement("div");
-          el.textContent = done.has(p.id) ? "✓" : icon;
+          if (done.has(p.id)) el.textContent = "✓";
+          else {
+            const img = document.createElement("img");
+            img.src = "/icons/" + p.k + ".svg";
+            img.alt = "";
+            el.append(img);
+          }
           el.style.background = done.has(p.id) ? "#4ccca0" : color;
           return L.marker(coord(p), {
             title: p.title,
@@ -244,7 +348,7 @@ function App() {
       group.remove();
       deck.remove();
     };
-  }, [filtered]);
+  }, [filtered, wild]);
   useEffect(() => {
     if (!sel) return;
     const ring = L.circleMarker(coord(sel), {
@@ -278,6 +382,7 @@ function App() {
     close();
   }
   function cards() {
+    W(null);
     reset();
     T(true);
     A(["card"]);
@@ -286,6 +391,7 @@ function App() {
   }
   const listing = list || !!q;
   function switchTab(t) {
+    if (t !== 3) W(null);
     reset();
     Tab(t);
     T(t === 1);
@@ -333,7 +439,14 @@ function App() {
             </header>
             <div className="top">
               <div className="tabs">
-                {["Todas las categorías", "Lista", "Progreso"].map((n, i) => (
+                {[
+                  "Categorías",
+                  "Lista",
+                  "Progreso",
+                  "Fauna",
+                  "Trofeos",
+                  "100 %",
+                ].map((n, i) => (
                   <button
                     key={n}
                     aria-pressed={listing ? i === 1 : tab === i}
@@ -343,27 +456,29 @@ function App() {
                   </button>
                 ))}
               </div>
-              <label>
-                <Search size={18} />
-                <input
-                  value={q}
-                  placeholder="Buscar en todo el mapa"
-                  onChange={(e) => {
-                    Q(e.target.value);
-                    R(50);
-                    close();
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && filtered.length)
-                      select(filtered[0]);
-                  }}
-                />
-                {q && (
-                  <button onClick={reset}>
-                    <X size={16} />
-                  </button>
-                )}
-              </label>
+              {tab < 3 && (
+                <label>
+                  <Search size={18} />
+                  <input
+                    value={q}
+                    placeholder="Buscar en todo el mapa"
+                    onChange={(e) => {
+                      Q(e.target.value);
+                      R(50);
+                      close();
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && filtered.length)
+                        select(filtered[0]);
+                    }}
+                  />
+                  {q && (
+                    <button onClick={reset}>
+                      <X size={16} />
+                    </button>
+                  )}
+                </label>
+              )}
               {!listing && tab === 0 && (
                 <div className="quick">
                   <button aria-pressed={only} onClick={() => Only(!only)}>
@@ -397,7 +512,16 @@ function App() {
               )}
             </div>
             <section key={listing ? "list" : tab}>
-              {listing ? (
+              {tab >= 3 ? (
+                <Guide
+                  tab={tab}
+                  tracks={tracks}
+                  update={(k, v) => record({ ...tracks, [k]: v })}
+                  view={(k) => (k === "fauna" ? switchTab(3) : view([k]))}
+                  animal={wild?.key}
+                  show={showAnimal}
+                />
+              ) : listing ? (
                 <>
                   {!filtered.length && (
                     <p>No hay resultados con estos filtros.</p>
@@ -485,6 +609,12 @@ function App() {
                             {ks.map((k) => (
                               <div key={k}>
                                 <button onClick={() => view([k])}>
+                                  <img
+                                    alt=""
+                                    className="kindIcon"
+                                    src={"/icons/" + k + ".svg"}
+                                    style={{ background: cats[k][1] }}
+                                  />
                                   {k === "card"
                                     ? "Álbum de cartas"
                                     : cats[k][0]}
@@ -519,13 +649,15 @@ function App() {
                       className="album"
                       onClick={() => {
                         if (
-                          confirm("¿Borrar todo tu progreso en este navegador?")
+                          confirm(
+                            "¿Borrar los puntos marcados en el mapa en este navegador?",
+                          )
                         )
                           save(new Set());
                       }}
                     >
                       <RotateCcw size={16} />
-                      Reiniciar progreso
+                      Reiniciar puntos del mapa
                     </button>
                   )}
                 </>
@@ -534,7 +666,7 @@ function App() {
             <footer>
               <strong>
                 <Trophy size={18} color="#ff5897" />
-                Mi progreso
+                Puntos del mapa
                 <small>
                   {done.size} / {items.length}
                 </small>
@@ -560,7 +692,9 @@ function App() {
                   download="ViceAtlas.json"
                   href={
                     "data:application/json;charset=utf-8," +
-                    encodeURIComponent(JSON.stringify([...done]))
+                    encodeURIComponent(
+                      JSON.stringify({ points: [...done], guide: tracks }),
+                    )
                   }
                 >
                   <Download size={18} />
@@ -582,9 +716,20 @@ function App() {
                   if (!f) return;
                   e.target.value = "";
                   try {
-                    const a = JSON.parse(await f.text());
+                    const backup = JSON.parse(await f.text());
+                    const a = Array.isArray(backup) ? backup : backup.points;
                     if (!Array.isArray(a) || !a.every((i) => valid.has(i)))
                       throw Error();
+                    if (backup.guide) {
+                      const merged = { ...tracks };
+                      for (const [key, value] of Object.entries(backup.guide)) {
+                        if (typeof value === "boolean")
+                          merged[key] = !!merged[key] || value;
+                        else if (Number.isSafeInteger(value) && value >= 0)
+                          merged[key] = Math.max(merged[key] || 0, value);
+                      }
+                      record(merged);
+                    }
                     save(new Set([...done, ...a]));
                   } catch {
                     alert("Selecciona una copia de progreso de ViceAtlas.");
@@ -602,14 +747,38 @@ function App() {
             className="float menu"
             aria-label="Abrir categorías"
             onClick={() => {
-              switchTab(0);
+              switchTab(wild ? 3 : 0);
               O(true);
             }}
           >
             <Menu />
           </button>
         )}
+        {(wild || borders) && (
+          <div className="mapKey">
+            {wild && (
+              <button onClick={() => W(null)}>
+                <PawPrint size={16} />
+                {wild.name}
+                <X size={16} />
+              </button>
+            )}
+            {borders && (
+              <button onClick={() => setBorders(false)}>
+                Condados · Límites aproximados <X size={15} />
+              </button>
+            )}
+          </div>
+        )}
         <nav>
+          <button
+            aria-label="Límites aproximados de los condados"
+            title="Límites aproximados de los condados"
+            aria-pressed={borders}
+            onClick={() => setBorders(!borders)}
+          >
+            <MapIcon />
+          </button>
           <button
             title="Nombres de lugares"
             aria-label="Nombres de lugares"

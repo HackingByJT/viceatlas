@@ -24,3 +24,41 @@ for (const p of data.items)
         p.id,
       );
 console.log(groups.length, data.items.length);
+import { steps, hints } from "./guide.mjs";
+import trophies from "./trophies.json" with { type: "json" };
+import animals from "./fauna.json" with { type: "json" };
+import areas from "./areas.json" with { type: "json" };
+import { readFileSync } from "node:fs";
+assert.equal(Object.keys(areas).length, 5);
+assert.equal(hints.length, trophies.length);
+assert.equal(
+  trophies.reduce((sum, r) => sum + r[1], 0),
+  1000,
+);
+assert.equal(steps.flatMap((r) => r[1]).length, 35);
+for (const k of Object.keys(data.cats))
+  assert(existsSync("dist/icons/" + k + ".svg"));
+for (const [key, name, n] of animals) {
+  const points = JSON.parse(readFileSync("dist/fauna/" + key + ".json"));
+  assert.equal(points.length, n);
+  for (const [y, x] of points)
+    for (let z = 0; z <= 2; z++)
+      for (const m of ["night", "day"])
+        assert(
+          existsSync(
+            "dist/base/" +
+              m +
+              "-" +
+              z +
+              "-" +
+              Math.floor((-y * 2 ** z) / 256) +
+              "-" +
+              Math.floor((x * 2 ** z) / 256) +
+              ".webp",
+          ),
+        );
+}
+console.log(
+  animals.length,
+  animals.reduce((n, a) => n + a[2], 0),
+);

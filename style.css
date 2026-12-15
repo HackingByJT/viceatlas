@@ -596,3 +596,178 @@ nav button[aria-pressed="true"] {
     padding-top: 4px;
   }
 }
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+.tabs button {
+  height: 31px;
+  font-size: 14px;
+}
+.tabs button:nth-child(n + 4):not([aria-pressed="true"]) {
+  color: #ff97bd;
+}
+.kindIcon,
+.dot img {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.kindIcon {
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+  padding: 4px;
+}
+.guide {
+  padding-bottom: 18px;
+}
+.guide h2 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 20px;
+  align-items: center;
+  margin: 12px 0;
+}
+.guide h2 span {
+  font-size: 14px;
+}
+.guide p {
+  color: #b9bccb;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.guide summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 700;
+  color: #ffb1cb;
+}
+.goal,
+.grades,
+.finder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.goal {
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff14;
+  line-height: 1.45;
+  font-size: 13px;
+}
+.goal > div {
+  flex: 1;
+}
+.goal small {
+  display: block;
+  margin: 4px 0;
+  color: #b4b9cb;
+}
+.goal > small {
+  text-align: right;
+  max-width: 72px;
+}
+.goal input {
+  display: block;
+  width: 68px;
+  background: #10121a;
+  text-align: center;
+  border-radius: 5px;
+  padding: 6px 0;
+  font-size: 16px;
+  color: white;
+}
+.tick {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+  flex: none;
+  border: 1px solid #777989;
+}
+.tick[aria-pressed="true"] {
+  color: #161822;
+  background: #49e5b0;
+  border-color: transparent;
+}
+.jump,
+.species[aria-pressed="true"],
+.guide button:not(.tick)[aria-pressed="true"] {
+  color: #ff91ba;
+}
+.jump {
+  margin-top: 5px;
+  gap: 4px;
+  font-size: 12px;
+}
+.species {
+  text-align: left;
+  justify-content: start;
+  flex: 1;
+}
+.species svg {
+  flex: none;
+  color: #65ecca;
+}
+.grades,
+.finder {
+  font-size: 12px;
+  justify-content: space-between;
+}
+.finder {
+  padding: 10px 0;
+  position: sticky;
+  top: 0;
+  background: #191c25;
+  z-index: 1;
+}
+.finder input {
+  min-width: 0;
+  width: 100%;
+  padding: 9px;
+  background: #10121a;
+  font-size: 16px;
+  border-radius: 6px;
+}
+.mapKey {
+  position: absolute;
+  top: 74px;
+  right: 16px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+}
+.mapKey button {
+  padding: 9px;
+  background: #161722ef;
+  font-size: 12px;
+  border-radius: 9px;
+  color: #65ecca;
+  max-width: 280px;
+}
+@media (max-width: 420px) {
+  nav button {
+    padding: 10px 8px;
+  }
+  nav {
+    gap: 4px;
+  }
+  nav button svg {
+    width: 16px;
+  }
+  .mapKey {
+    right: 10px;
+    top: 64px;
+  }
+}
+@media (max-width: 360px) {
+  nav button {
+    font-size: 0;
+    gap: 0;
+    padding: 11px;
+  }
+  .tabs button {
+    font-size: 12px;
+  }
+}
