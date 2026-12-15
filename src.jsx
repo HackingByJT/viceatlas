@@ -33,6 +33,12 @@ import "@fontsource/barlow-condensed/800-italic.css";
 import "@fontsource/barlow-condensed/700.css";
 import "./style.css";
 import Guide from "./Guide";
+import { useSync } from "./sync";
+import { usePlan, useDetail } from "./layers";
+import { Planner } from "./Planner";
+import { Heart, Route, Trash2, Pencil } from "lucide-react";
+const personKey = "viceAtlas.personal";
+
 import areas from "./areas.json";
 import { Map as MapIcon, PawPrint } from "lucide-react";
 const trackingKey = "viceAtlas.guide.v1";
@@ -42,7 +48,9 @@ import { groups, counties } from "./groups.mjs";
 import { MapPinned, ListFilter, List, RotateCcw } from "lucide-react";
 import L from "leaflet";
 import { MarkerClusterGroup } from "leaflet.markercluster";
-import { cats, items } from "./data.json";
+import { cats, items as seed } from "./data.json";
+import { current } from "./refresh.mjs";
+const items = await current(seed, cats);
 import { GalleryVerticalEnd, Sun, Moon, Download, Upload } from "lucide-react";
 const keys = ["card", ...Object.keys(cats).filter((k) => k !== "card")];
 const counts = Object.fromEntries(
@@ -117,6 +125,77 @@ function App() {
       return new Set();
     }
   });
+  const [personal, setPersonal] = state(() => {
+    try {
+      return (
+        JSON.parse(localStorage.getItem(personKey)) || {
+          pins: [],
+          favs: [],
+          route: [],
+        }
+      );
+    } catch {
+      return { pins: [], favs: [], route: [] };
+    }
+  });
+  const [placing, place] = state(""),
+    [pin, editPin] = state(null);
+  function edit(p) {
+    close();
+    editPin(p);
+    if (innerWidth <= 720) O(false);
+  }
+  function change(delta) {
+    const value = { ...personal, ...delta };
+    setPersonal(value);
+    localStorage.setItem(personKey, JSON.stringify(value));
+  }
+  const [status, retry] = useSync(
+    done,
+    tracks,
+    personal,
+    (next, guide, mine) => {
+      save(new Set([...next].filter((id) => valid.has(id))));
+      record(guide);
+      change(mine);
+    },
+  );
+  const [stops, favs] = React.useMemo(() => {
+    const ids = new Map([...items, ...personal.pins].map((p) => [p.id, p]));
+    const lookup = (ks) => ks.map((k) => ids.get(k)).filter(Boolean);
+    return [lookup(personal.route), lookup(personal.favs)];
+  }, [personal]);
+  function add(p) {
+    if (!personal.route.includes(p.id))
+      change({ route: [...personal.route, p.id] });
+  }
+  function favorite(p) {
+    const ids = personal.favs;
+    change({
+      favs: ids.includes(p.id) ? ids.filter((i) => i !== p.id) : [...ids, p.id],
+    });
+  }
+  function remove(p) {
+    if (!p.personal) return favorite(p);
+    if (confirm("¿Eliminar el marcador y quitarlo de la ruta?")) {
+      change({
+        pins: personal.pins.filter((i) => i.id !== p.id),
+        route: personal.route.filter((i) => i !== p.id),
+      });
+      editPin(null);
+    }
+  }
+  function fit() {
+    O(innerWidth > 720);
+    close();
+    map.current.fitBounds(stops.map(coord), { padding: [45, 95], maxZoom: 6 });
+  }
+  function start(name) {
+    W(null);
+    close();
+    place(name);
+    O(false);
+  }
   const terms = norm(q.trim()).split(/\s+/);
   const filtered = React.useMemo(
     () =>
@@ -130,6 +209,12 @@ function App() {
     [q, active, hide, done],
   );
   function select(p) {
+    editPin(null);
+    if (p.personal) {
+      map.current.setView(coord(p), 5);
+      edit(p);
+      return;
+    }
     S(p);
     if (innerWidth <= 720) O(false);
     history.replaceState(null, "", "?id=" + encodeURIComponent(p.id));
@@ -142,6 +227,7 @@ function App() {
       });
   }
   function close() {
+    editPin(null);
     S(null);
     history.replaceState(null, "", location.pathname);
   }
@@ -294,7 +380,7 @@ function App() {
     };
   }, [wild]);
   useEffect(() => {
-    if (wild) return;
+    if (wild || placing) return;
     const deck = L.layerGroup().addTo(map.current);
     filtered
       .filter((p) => p.k === "card")
@@ -320,7 +406,7 @@ function App() {
         L.divIcon({
           className: "bubble",
           html: String(c.getChildCount()),
-          iconSize: [41, 41],
+          iconSize: [32, 32],
         }),
     });
     group.addLayers(
@@ -339,7 +425,7 @@ function App() {
           el.style.background = done.has(p.id) ? "#4ccca0" : color;
           return L.marker(coord(p), {
             title: p.title,
-            icon: L.divIcon({ html: el, className: "dot", iconSize: [32, 32] }),
+            icon: L.divIcon({ html: el, className: "dot", iconSize: [25, 25] }),
           }).on("click", () => select(p));
         }),
     );
@@ -348,7 +434,7 @@ function App() {
       group.remove();
       deck.remove();
     };
-  }, [filtered, wild]);
+  }, [filtered, wild, placing]);
   useEffect(() => {
     if (!sel) return;
     const ring = L.circleMarker(coord(sel), {
@@ -409,6 +495,28 @@ function App() {
     switchTab(1);
     A(ks);
   }
+  useDetail(map, mode, names);
+  usePlan(
+    map,
+    stops,
+    personal.pins,
+    favs,
+    select,
+    edit,
+    placing,
+    ({ lat, lng }) => {
+      const p = {
+        x: +lng.toFixed(3),
+        y: +(-lat).toFixed(3),
+        id: "mine-" + crypto.randomUUID(),
+        personal: true,
+        title: placing,
+      };
+      change({ pins: [...personal.pins, p] });
+      place("");
+      edit(p);
+    },
+  );
   const tally = Object.fromEntries(keys.map((k) => [k, 0]));
   for (const p of items) if (done.has(p.id)) tally[p.k]++;
   const total = (ks, data) => ks.reduce((n, k) => n + data[k], 0);
@@ -446,6 +554,9 @@ function App() {
                   "Fauna",
                   "Trofeos",
                   "100 %",
+                  "Mis lugares",
+                  "Rutas",
+                  "Glitches",
                 ].map((n, i) => (
                   <button
                     key={n}
@@ -512,7 +623,25 @@ function App() {
               )}
             </div>
             <section key={listing ? "list" : tab}>
-              {tab >= 3 ? (
+              {tab >= 6 ? (
+                <Planner
+                  {...{
+                    tab,
+                    personal,
+                    change,
+                    stops,
+                    favs,
+                    show: select,
+                    start,
+                    edit,
+                    fit,
+                    add,
+                    remove,
+                    status,
+                    retry,
+                  }}
+                />
+              ) : tab >= 3 ? (
                 <Guide
                   tab={tab}
                   tracks={tracks}
@@ -693,7 +822,11 @@ function App() {
                   href={
                     "data:application/json;charset=utf-8," +
                     encodeURIComponent(
-                      JSON.stringify({ points: [...done], guide: tracks }),
+                      JSON.stringify({
+                        points: [...done],
+                        guide: tracks,
+                        personal,
+                      }),
                     )
                   }
                 >
@@ -730,6 +863,35 @@ function App() {
                       }
                       record(merged);
                     }
+                    if (backup.personal) {
+                      const b = backup.personal;
+                      const pins = b.pins.filter(
+                        (i) =>
+                          typeof i.id === "string" &&
+                          i.id.startsWith("mine-") &&
+                          i.personal === true &&
+                          typeof i.title === "string" &&
+                          Number.isFinite(i.x) &&
+                          Number.isFinite(i.y),
+                      );
+                      const all = [
+                        ...new Map(
+                          [...pins, ...personal.pins].map((i) => [i.id, i]),
+                        ).values(),
+                      ];
+                      change({
+                        pins: all,
+                        favs: [
+                          ...new Set([
+                            ...personal.favs,
+                            ...b.favs.filter((k) => valid.has(k)),
+                          ]),
+                        ],
+                        route: b.route.filter(
+                          (k) => valid.has(k) || all.some((i) => i.id === k),
+                        ),
+                      });
+                    }
                     save(new Set([...done, ...a]));
                   } catch {
                     alert("Selecciona una copia de progreso de ViceAtlas.");
@@ -747,7 +909,7 @@ function App() {
             className="float menu"
             aria-label="Abrir categorías"
             onClick={() => {
-              switchTab(wild ? 3 : 0);
+              switchTab(wild ? 3 : tab >= 6 ? tab : 0);
               O(true);
             }}
           >
@@ -825,6 +987,51 @@ function App() {
             <Minus />
           </button>
         </div>
+        {placing && (
+          <button className="placement" onClick={() => place("")}>
+            Toca el mapa para colocar «{placing}» · Cancelar
+          </button>
+        )}
+        {pin && (
+          <div className="float card">
+            <button onClick={close}>
+              <X />
+            </button>
+            <span>Marcador personal</span>
+            <h3>{pin.title}</h3>
+            <div className="pointActions">
+              <button
+                onClick={() => {
+                  const title = prompt("Nuevo nombre", pin.title)?.trim();
+                  if (title) {
+                    const p = { ...pin, title: title.slice(0, 70) };
+                    change({
+                      pins: personal.pins.map((i) => (i.id === pin.id ? p : i)),
+                    });
+                    editPin(p);
+                  }
+                }}
+              >
+                <Pencil />
+                Editar
+              </button>
+              <button onClick={() => remove(pin)}>
+                <Trash2 />
+                Eliminar
+              </button>
+            </div>
+            <button
+              onClick={() =>
+                personal.route.includes(pin.id)
+                  ? (switchTab(7), O(true))
+                  : add(pin)
+              }
+            >
+              <Route />
+              {personal.route.includes(pin.id) ? "Ver ruta" : "Añadir a ruta"}
+            </button>
+          </div>
+        )}
         {sel && (
           <div className="float card" key={sel.id}>
             <button aria-label="Cerrar" onClick={close}>
@@ -834,6 +1041,30 @@ function App() {
               {cats[sel.k][0]} #{number(sel)}
             </span>
             <h3>{sel.title}</h3>
+            <div className="pointActions">
+              <button
+                aria-pressed={personal.favs.includes(sel.id)}
+                onClick={() => favorite(sel)}
+              >
+                <Heart
+                  size={17}
+                  fill={
+                    personal.favs.includes(sel.id) ? "currentColor" : "none"
+                  }
+                />
+                Favorito
+              </button>
+              <button
+                onClick={() =>
+                  personal.route.includes(sel.id)
+                    ? (switchTab(7), O(true))
+                    : add(sel)
+                }
+              >
+                <Route size={17} />
+                {personal.route.includes(sel.id) ? "Ver ruta" : "Añadir a ruta"}
+              </button>
+            </div>
             {sel.photo && (
               <a href={base + sel.photo} target="_blank" rel="noreferrer">
                 <img
@@ -848,7 +1079,11 @@ function App() {
             </strong>
             {sel.hint && <p>{sel.hint}</p>}
             <a
-              href={base + "l/" + sel.id + "/"}
+              href={
+                sel.id.startsWith("jr-")
+                  ? "https://jeanropke.github.io/GTAVIMap/"
+                  : base + "l/" + sel.id + "/"
+              }
               target="_blank"
               rel="noreferrer"
             >
@@ -861,7 +1096,14 @@ function App() {
           </div>
         )}
         <div className="source">
-          Adaptación de{" "}
+          <a
+            href="https://jeanropke.github.io/GTAVIMap/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GTAVIMap
+          </a>{" "}
+          · Adaptación de{" "}
           <a
             href="https://github.com/fbritoferreira/gta6"
             target="_blank"

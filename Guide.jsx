@@ -3,21 +3,29 @@ import { steps, hints } from "./guide.mjs";
 import trophies from "./trophies.json";
 import animals from "./fauna.json";
 import { PawPrint, MapPin, Check } from "lucide-react";
-const families =
-  "Aligátor|Anhinga|Armadillo|Barracuda|Lubina|Murciélago|Oso|Pez sol|Jabalí|Lince|Caimán|Caracara|Cardenal|Carpa|Gato|Bagre|Vaca|Carbonero|Gallina|Chimpancé|Pez chupador|Cobia|Cacatúa|Cormorán|Coyote|Cangrejo|Grulla|Cocodrilo|Cuervo|Pez damisela|Ciervo|Perro|Delfín|Dorado|Corvina|Pato|Águila|Anguila|Garceta|Halcón|Pinzón|Flamenco|Zorro|Fragata|Rana|Calamón|Alcatraz|Pejelagarto|Cabra|Ganso|Mero|Ronco|Gavilán|Garza|Arenque|Pez cerdo|Caballo|Ibis|Iguana|Medregal|Arrendajo|Medusa|Chorlitejo|Pez león|Colimbo|Macaco|Caballa|Manatí|Sinsonte|Varano|Mono|Ratón|Rata almizclera|Coipú|Zarigüeya|Orca|Oropéndola|Águila pescadora|Nutria|Búho|Pantera|Periquito|Loro|Pez loro|Pavo real|Pelícano|Palometa|Lucio|Cerdo|Paloma|Oso polar|Pargo|Conejo|Mapache|Rata|Raya|Petirrojo|Pez de mar|Correlimos|Andarríos|Gaviota|Tiburón|Oveja|Mofeta|Serpiente|Serpiente|Pargo|Róbalo|Pez ángel|Gorrión|Espátula|Ardilla|Raya látigo|Cigüeña|Pez azúcar|Pez sol|Cisne|Sábalo|Charrán|Tigre|Sapo|Tortuga terrestre|Atún|Pavo|Tortuga|Buitre|Ballena|Pájaro carpintero".split(
-    "|",
-  );
-const genus = [...new Set(animals.map(([k]) => k.split("_")[0]))];
+const types = {
+  Caza: "alligator bear boar bobcat deer fox panther rabbit turkey coyote",
+  Pesca:
+    "barracuda bass bluegill carp catfish chubsucker cobia damselfish dolphinfish drum eel gar grouper grunt herring hogfish jack lionfish mackerel parrotfish permit pickerel porgy salt snapper snook spadefish sugarfish sunfish tarpon tuna",
+  Mamíferos:
+    "armadillo bat cattle chimpanzee goat horse macaque monkey mouse muskrat nutria opossum pig polarbear raccoon rat sheep skunk squirrel tiger",
+  "Gatos y perros": "cat dog",
+  "Reptiles y anfibios":
+    "caiman crocodile frog iguana monitor snake snakes toad tortoise turtle",
+  Aves: "anhinga caracara cardinal chickadee chicken cockatoo cormorant crane crow duck eagle egret falcon finch flamingo frigatebird gallinule gannet goose hawk heron ibis jay killdeer loon mockingbird oriole osprey owl parakeet parrot peafowl pelican pigeon robin sanderling sandpiper seagull sparrow spoonbill stork swan tern vulture woodpecker",
+  Acuáticos:
+    "crab dolphin jellyfish manatee orca otter ray shark stingray whale",
+};
+const family = (k) =>
+  Object.keys(types).find((t) =>
+    types[t].split(" ").includes(k.split("_")[0]),
+  ) || "Otros";
 const norm = (s) =>
   s
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-const fauna = animals.map(([k, n, c]) => [
-  k,
-  families[genus.indexOf(k.split("_")[0])] + " · " + n,
-  c,
-]);
+const fauna = animals;
 export default function Guide({ tab, tracks, update, view, animal, show }) {
   const [q, Q] = useState(""),
     [pending, P] = useState(false),
@@ -46,8 +54,8 @@ export default function Guide({ tab, tracks, update, view, animal, show }) {
     .map((r, i) => [...r, i])
     .filter(
       ([n, b, c, i]) =>
-        (!grade || grade === c) &&
-        match(n + " " + (isFauna ? "" : hints[i]), id(i)),
+        (!grade || grade === (isFauna ? family(n) : c)) &&
+        match(n + " " + (isFauna ? b : hints[i]), id(i)),
     );
   return (
     <div className="guide">
@@ -126,6 +134,20 @@ export default function Guide({ tab, tracks, update, view, animal, show }) {
               ? "Elige una especie para consultar posibles apariciones. Las fichas incluyen variantes. Marca las que hayas estudiado."
               : "Marca los que hayas desbloqueado. Incluye spoilers de la historia."}
           </p>
+          {isFauna && (
+            <select
+              aria-label="Grupo de fauna"
+              value={grade}
+              onChange={(e) => G(e.target.value)}
+            >
+              <option value="">Toda la fauna</option>
+              {Object.keys(types).map((t) => (
+                <option key={t} value={t}>
+                  {t} · {animals.filter((a) => family(a[0]) === t).length}
+                </option>
+              ))}
+            </select>
+          )}
           {!isFauna && (
             <div className="grades">
               {["", "Platino", "Oro", "Plata", "Bronce"].map((g) => (

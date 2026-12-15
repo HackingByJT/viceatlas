@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "vite build",
+    "test": "node test-worker.mjs",
+    "build": "vite build && node check.mjs && node host.mjs",
     "dev": "vite"
   },
   "keywords": [],

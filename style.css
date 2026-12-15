@@ -277,7 +277,7 @@ footer a {
   object-fit: contain;
   margin-bottom: 8px;
 }
-.card button:first-child {
+.card > button:first-child {
   float: right;
 }
 .card h3 {
@@ -288,7 +288,7 @@ footer a {
   color: #d3d4e3;
   margin-bottom: 10px;
 }
-.card button:last-child,
+.card > button:last-child,
 .album {
   background: #dd387b;
   width: 100%;
@@ -769,5 +769,141 @@ nav button[aria-pressed="true"] {
   }
   .tabs button {
     font-size: 12px;
+  }
+}
+.dot div {
+  width: 25px;
+  height: 25px;
+  border-width: 1.5px;
+}
+.dot img {
+  width: 15px;
+  height: 15px;
+}
+.bubble {
+  font-size: 11px;
+  outline-width: 3px;
+}
+.playing span {
+  transform: scale(0.72);
+}
+.way span {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  background: #3055f5;
+  border-radius: 50%;
+  border: 2px solid white;
+  color: white;
+  font-weight: 800;
+  box-shadow: 0 2px 6px #0006;
+}
+.way.star span {
+  background: #ebac25;
+}
+.way.mine span {
+  background: #e33780;
+}
+.planner form input,
+.guide select {
+  background: #10121a;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 16px;
+  width: 100%;
+  color: white;
+  border: 1px solid #ffffff33;
+}
+.planner .titlePoint {
+  flex: 1;
+  text-align: left;
+  justify-content: start;
+  overflow-wrap: anywhere;
+}
+.planner .goal button {
+  min-height: 32px;
+}
+.planner svg {
+  width: 17px;
+}
+.planner button:disabled {
+  opacity: 0.3;
+}
+.cloud {
+  font-size: 12px;
+  color: #62eac1;
+  margin-bottom: 14px;
+}
+.pointActions {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+.pointActions button {
+  background: #ffffff14;
+  border-radius: 7px;
+  padding: 9px 5px;
+  flex: 1;
+  font-size: 12px;
+  gap: 5px;
+}
+.pointActions button[aria-pressed="true"] {
+  color: #ff639d;
+}
+.placement {
+  position: absolute;
+  z-index: 4;
+  bottom: 42px;
+  left: 12px;
+  width: calc(100% - 90px);
+  background: #191c25;
+  color: #fff1cf;
+  padding: 14px;
+  border-radius: 8px;
+}
+.card h3 {
+  overflow-wrap: anywhere;
+}
+.tabs button {
+  height: 29px;
+}
+@media (max-height: 750px) {
+  header {
+    padding: 4px 14px;
+  }
+  .top {
+    padding-top: 4px;
+  }
+  footer {
+    padding: 7px;
+    margin: 4px 14px;
+  }
+  .card {
+    max-height: 48%;
+  }
+}
+.source {
+  max-width: 100%;
+  font-size: 9px;
+}
+.guide select {
+  margin-bottom: 6px;
+}
+.mapKey {
+  pointer-events: none;
+}
+.mapKey button {
+  pointer-events: auto;
+}
+@media (max-width: 450px) {
+  .card {
+    max-height: 47%;
+  }
+  .pointActions button {
+    font-size: 11px;
+  }
+  .card img {
+    max-height: 12vh;
   }
 }

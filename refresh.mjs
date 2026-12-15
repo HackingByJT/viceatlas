@@ -1,0 +1,92 @@
+import { classify, supplement, natives } from "./taxonomy.mjs";
+const cacheName = "viceatlas-data-2026-12",
+  path = "/local-catalog";
+export async function current(seed, cats) {
+  try {
+    const store = await caches.open(cacheName);
+    const cached = await store.match(path);
+    const previous = cached ? await cached.json() : null;
+    const source = previous?.items || seed;
+    async function update() {
+      if (Date.now() - Number(localStorage.getItem(cacheName) || 0) < 86400000)
+        return;
+      const get = async (url) => {
+        const r = await fetch(url, {
+          credentials: "omit",
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!r.ok) throw Error();
+        return r.json();
+      };
+      const url = "https://gta6.fbritoferreira.com/data/";
+      const [raw, l] = await Promise.all([
+        get(url + "locations.json"),
+        get(url + "l10n-es.json"),
+      ]);
+      if (!Array.isArray(raw) || raw.length < 6000 || !l.items) throw Error();
+      const ids = new Map(source.map((i) => [i.id, i]));
+      for (const p of raw) {
+        const k = classify(p),
+          id = p.id;
+        if (
+          !Object.hasOwn(cats, k) ||
+          typeof id !== "string" ||
+          !/^[\w-]+$/.test(id) ||
+          !Number.isFinite(p.x) ||
+          !Number.isFinite(p.y) ||
+          p.x < 176 ||
+          p.x > 667 ||
+          p.y < 200 ||
+          p.y > 775
+        )
+          continue;
+        const old = ids.get(id),
+          loc = l.items[id] || {};
+        const title =
+          loc.n ||
+          l.names?.[p.name] ||
+          old?.title ||
+          l.types?.[p.type] ||
+          cats[k][0];
+        if (typeof title !== "string") continue;
+        ids.set(id, {
+          ...old,
+          id,
+          k,
+          x: p.x,
+          y: p.y,
+          title,
+          zone: old?.zone || "Leonida",
+          hint: typeof loc.d === "string" ? loc.d : old?.hint || "",
+          photo: /^screenshots\/[\w.-]+$/.test(p.screenshot)
+            ? p.screenshot
+            : old?.photo,
+        });
+      }
+      const batches = await Promise.allSettled(
+        Object.keys(natives).map(async (file) =>
+          supplement(
+            file,
+            await get(
+              "https://jeanropke.github.io/GTAVIMap/data/gtavi/" +
+                file +
+                ".json",
+            ),
+          ),
+        ),
+      );
+      for (const batch of batches)
+        if (batch.status === "fulfilled")
+          for (const p of batch.value)
+            if (Object.hasOwn(cats, p.k)) ids.set(p.id, p);
+      await store.put(path, Response.json({ items: [...ids.values()] }));
+      localStorage.setItem(cacheName, String(Date.now()));
+    }
+    const schedule = () => update().catch(() => {});
+    setTimeout(schedule, 2000);
+    setInterval(schedule, 3600000);
+    return source;
+  } catch {
+    return seed;
+  }
+}

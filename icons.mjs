@@ -1,3 +1,4 @@
+import {extras} from "./taxonomy.mjs"
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as art from "lucide-react";
@@ -41,7 +42,7 @@ const icons = {
 };
 mkdirSync("public/icons", { recursive: true });
 for (const k of Object.keys(data.cats)) {
-  const I = art[icons[k]];
+  const I = art[icons[k]||extras[k][1]];
   if (!I) throw Error(k);
   let s = renderToStaticMarkup(
     React.createElement(I, { color: "#151822", strokeWidth: 2.4 }),
