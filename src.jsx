@@ -1,3 +1,4 @@
+import Backups, { useBackups } from "./Backups";
 import Device from "./Device";
 import { CloudDownload } from "lucide-react";
 import streets from "./streets.json";
@@ -51,7 +52,7 @@ import towns from "./towns.json";
 import { groups, counties } from "./groups.mjs";
 import { MapPinned, ListFilter, List, RotateCcw } from "lucide-react";
 import L from "leaflet";
-import { MarkerClusterGroup } from "leaflet.markercluster";
+import { usePins } from "./pins";
 import { cats, items as seed } from "./data.json";
 import { current } from "./refresh.mjs";
 const items = await current(seed, cats);
@@ -99,10 +100,50 @@ const focusTown = [...towns, ...roadPlaces].find(
 const initial = allLocations.find((p) => p.id === link);
 const openRandy = params.get("lista") === "randy";
 const routeIds = new Set(allLocations.map((p) => p.id));
-items.forEach(
-  (p) =>
-    (p.search = norm([p.id, p.zone, p.title, cats[p.k][0], p.hint].join(" "))),
-);
+import { indexAreas } from "./districts.mjs";
+import cities from "./cities.json";
+const cityAt = indexAreas(cities),
+  countyAt = indexAreas(areas);
+const searchPoints = [...items, ...book.points];
+for (const [, rows] of book.contacts)
+  for (const row of rows) if (row.p) row.p.chapter = row.ch;
+for (const p of searchPoints) {
+  const county = countyAt(p.x, p.y),
+    city = cityAt(p.x, p.y);
+  p.county = county;
+  p.city = city === "Sin asignar" ? "" : city;
+  p.zone ||= p.city || "Leonida";
+  p.title = p.title
+    .replace(/ card$/, " · carta")
+    .replace(/^Ahol Street Art:/, "Arte urbano de Ahol ·");
+  p.hint = p.hint
+    ?.replace("Unlocked: Chapter", "Se desbloquea en el capítulo")
+    .replace("A member reports the code", "Código comunicado por la comunidad");
+  p.search = norm(
+    [
+      p.id,
+      p.zone,
+      p.city,
+      p.county,
+      p.title,
+      cats[p.k][0],
+      p.hint,
+      p.hint?.includes("$") ? "recompensa premio pago" : "",
+    ].join(" "),
+  );
+}
+const regionsLookup = { ...cities, ...areas, "Sin asignar": true };
+const issueLink = (p) =>
+  "https://github.com/HackingByJT/viceatlas/issues/new?" +
+  new URLSearchParams({
+    title: "Revisar ubicación · " + p.title,
+    body: [
+      p.id,
+      location.origin + location.pathname + "?id=" + encodeURIComponent(p.id),
+      "",
+      "Indica la versión, plataforma y corrección sugerida. Evita incluir claves privadas o datos de tu cuenta.",
+    ].join("\n"),
+  });
 const section = sections.findIndex(
   (s) => s.toLowerCase() === params.get("guia"),
 );
@@ -249,6 +290,7 @@ function App() {
     record(guide);
     change(remapPersonal(mine));
   };
+  useBackups(done, tracks, personal);
   const [status, retry] = useSync(done, tracks, personal, restore);
   const [stops, favs] = React.useMemo(() => {
     const ids = new Map(
@@ -301,6 +343,7 @@ function App() {
     map.current.setView(coord(t), 6, { animate: false });
     history.replaceState(null, "", "?zona=" + encodeURIComponent(t.name));
   }
+  const regionName = Object.hasOwn(regionsLookup, q) ? q : null;
   const terms = norm(q.trim()).split(/\s+/);
   const filtered = React.useMemo(
     () =>
@@ -310,15 +353,18 @@ function App() {
           ? model
             ? models[model - 1].spots
             : models.map((m) => m.spots[0])
-          : items.filter(
+          : (q.trim() ? searchPoints : items).filter(
               (p) =>
-                (!chapter || gate(p) <= chapter) &&
-                (!hide || !done.has(p.id)) &&
+                (!chapter || (p.chapter ?? gate(p)) <= chapter) &&
+                (!hide || !(p.source ? tracks[p.id] : done.has(p.id))) &&
                 (q.trim()
-                  ? terms.every((s) => p.search.includes(s))
+                  ? regionName
+                    ? !p.source &&
+                      (p.county === regionName || p.city === regionName)
+                    : terms.every((s) => p.search.includes(s))
                   : active.includes(p.k)),
             ),
-    [q, active, hide, done, model, tab, chapter, subset],
+    [q, active, hide, done, model, tab, chapter, subset, tracks],
   );
   function select(p) {
     editPin(null);
@@ -370,6 +416,8 @@ function App() {
         [0, 850],
       ],
       zoomSnap: 0.5,
+      zoomAnimation: innerWidth > 720,
+      markerZoomAnimation: false,
     }).fitBounds(bounds));
     function rescale() {
       const z = m.getZoom(),
@@ -423,16 +471,7 @@ function App() {
         maxNativeZoom: 2,
       },
     ).addTo(m);
-    const hi = L.tileLayer(base + "tiles/" + mode + "/{z}/{z},{y},{x}.webp", {
-      ...opts,
-      minZoom: 3,
-      maxNativeZoom: 5,
-      zIndex: 3,
-    }).addTo(m);
-    return () => {
-      low.remove();
-      hi.remove();
-    };
+    return () => low.remove();
   }, [mode]);
   useEffect(() => {
     if (!names) return;
@@ -441,7 +480,9 @@ function App() {
     function draw() {
       layer.clearLayers();
       const occupied = [];
+      const viewport = m.getBounds().pad(0.25);
       for (const a of [...counties, ...towns]) {
+        if (!viewport.contains(coord(a))) continue;
         if ((a.min || 0) > m.getZoom() || (a.county && m.getZoom() > 3))
           continue;
         const { x, y } = m.latLngToLayerPoint(coord(a));
@@ -468,9 +509,9 @@ function App() {
       }
     }
     draw();
-    m.on("zoomend", draw);
+    m.on("moveend", draw);
     return () => {
-      m.off("zoomend", draw);
+      m.off("moveend", draw);
       layer.remove();
     };
   }, [names]);
@@ -493,6 +534,11 @@ function App() {
           },
         }).addTo(lines),
       );
+    L.geoJSON(Object.values(cities), {
+      coordsToLatLng: ([x, y]) => L.latLng(-y, x),
+      interactive: false,
+      style: { color: "#ffffff", weight: 1.3, fill: false, dashArray: "2 4" },
+    }).addTo(lines);
     return () => {
       lines.remove();
     };
@@ -538,75 +584,16 @@ function App() {
       layer.remove();
     };
   }, [wild]);
-  useEffect(() => {
-    if (wild || placing) return;
-    const deck = L.layerGroup().addTo(map.current);
-    filtered
-      .filter((p) => p.k === "card")
-      .forEach((p) => {
-        L.marker(coord(p), {
-          title: p.title,
-          keyboard: false,
-          riseOnHover: true,
-          icon: L.divIcon({
-            className:
-              "playing " + (done.has(p.id) || tracks[p.id] ? "found" : ""),
-            html: "<span></span>",
-            iconSize: [26, 26],
-          }),
-        })
-          .on("click", () => select(p))
-          .addTo(deck);
-      });
-    const group = new MarkerClusterGroup({
-      maxClusterRadius: 26,
-      showCoverageOnHover: false,
-      animate: false,
-      iconCreateFunction: (c) =>
-        L.divIcon({
-          className: "tinyGroup",
-          html: "<span>" + c.getChildCount() + "</span>",
-          iconSize: [32, 32],
-        }),
-    });
-    group.addLayers(
-      filtered
-        .filter((p) => p.k !== "card")
-        .map((p) => {
-          const [title, color, icon] = cats[p.k];
-          const el = document.createElement("div");
-          if (done.has(p.id) || tracks[p.id]) el.textContent = "✓";
-          else {
-            const img = document.createElement("img");
-            img.src =
-              import.meta.env.BASE_URL +
-              "icons/" +
-              (p.model === 23 ? "garage" : p.model ? "vehicle" : p.k) +
-              ".svg";
-            img.alt = "";
-            el.append(img);
-          }
-          el.style.background = p.model
-            ? p.model === 23
-              ? "#63f7bc"
-              : p.kind === "mission" || p.kind === "tip"
-                ? "#ffd667"
-                : "#51caf5"
-            : done.has(p.id)
-              ? "#4ccca0"
-              : color;
-          return L.marker(coord(p), {
-            title: p.title,
-            icon: L.divIcon({ html: el, className: "dot", iconSize: [25, 25] }),
-          }).on("click", () => select(p));
-        }),
-    );
-    group.addTo(map.current);
-    return () => {
-      group.remove();
-      deck.remove();
-    };
-  }, [filtered, wild, placing, tracks]);
+  usePins(
+    map,
+    filtered,
+    !!(wild || placing),
+    markerSize,
+    cats,
+    done,
+    tracks,
+    select,
+  );
   useEffect(() => {
     if (!sel) return;
     const ring = L.circleMarker(coord(sel), {
@@ -739,13 +726,22 @@ function App() {
       edit(p);
     },
   );
-  const tally = Object.fromEntries(keys.map((k) => [k, 0]));
-  const counts = { ...tally };
-  for (const p of items)
-    if (!chapter || gate(p) <= chapter) {
-      counts[p.k]++;
-      if (done.has(p.id)) tally[p.k]++;
-    }
+  const { tally, counts, regions } = React.useMemo(() => {
+    const tally = Object.fromEntries(keys.map((k) => [k, 0]));
+    const counts = { ...tally },
+      regions = {};
+    for (const p of items)
+      if (!chapter || gate(p) <= chapter) {
+        counts[p.k]++;
+        for (const name of [p.county, p.city].filter(Boolean)) {
+          const r = (regions[name] ??= { total: 0, found: 0 });
+          r.total++;
+          if (done.has(p.id)) r.found++;
+        }
+        if (done.has(p.id)) tally[p.k]++;
+      }
+    return { tally, counts, regions };
+  }, [chapter, done]);
   const total = (ks, data) => ks.reduce((n, k) => n + data[k], 0);
   const visibleGroups = groups.filter(
     ([n, i, ks]) => !only || ks.some((k) => active.includes(k)),
@@ -823,7 +819,7 @@ function App() {
                   <Search size={18} />
                   <input
                     value={q}
-                    placeholder="Buscar en todo el mapa"
+                    placeholder="Lugares, calles, misiones, premios…"
                     onChange={(e) => {
                       Q(e.target.value);
                       R(50);
@@ -981,6 +977,44 @@ function App() {
                 </>
               ) : (
                 <>
+                  {tab === 2 && (
+                    <div className="guide regionStats">
+                      <Backups restore={restore} />
+                      {[
+                        ["Condados", [...Object.keys(areas), "Sin asignar"]],
+                        ["Ciudades y distritos", Object.keys(cities)],
+                      ].map(([label, names]) => (
+                        <details key={label}>
+                          <summary>{label}</summary>
+                          <p>
+                            Áreas comunitarias aproximadas. Los puntos sin
+                            asignar incluyen ubicaciones marítimas. Los dos
+                            desgloses se superponen.
+                          </p>
+                          {names.map((name) => {
+                            const r = regions[name];
+                            if (!r) return null;
+                            return (
+                              <button
+                                key={name}
+                                onClick={() => {
+                                  switchTab(1);
+                                  Q(name);
+                                  H(false);
+                                }}
+                              >
+                                <span>{name}</span>
+                                <small>
+                                  {r.found}/{r.total} ·{" "}
+                                  {Math.floor((r.found / r.total) * 100)} %
+                                </small>
+                              </button>
+                            );
+                          })}
+                        </details>
+                      ))}
+                    </div>
+                  )}
                   {visibleGroups.map(([name, Icon, ks]) => {
                     const on = ks.some((k) => active.includes(k)),
                       full = ks.every((k) => active.includes(k)),
@@ -1105,7 +1139,7 @@ function App() {
                       onClick={() => {
                         if (
                           confirm(
-                            "¿Borrar los puntos marcados en el mapa en este navegador?",
+                            "¿Borrar los puntos marcados? Si tienes sincronización activa, también se borrarán de la copia vinculada.",
                           )
                         )
                           save(new Set());
@@ -1359,6 +1393,24 @@ function App() {
             </button>
             <span>Marcador personal</span>
             <h3>{pin.title}</h3>
+            <a
+              href={
+                "https://github.com/HackingByJT/viceatlas/issues/new?" +
+                new URLSearchParams({
+                  title: "Sugerencia de ubicación",
+                  body:
+                    "Coordenadas del mapa: X " +
+                    pin.x +
+                    " · Y " +
+                    pin.y +
+                    "\nDescribe la ubicación y adjunta una captura sin datos privados.",
+                })
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              Proponer coordenadas en GitHub ↗
+            </a>
             <div className="pointActions">
               <button
                 onClick={() => {
@@ -1474,7 +1526,12 @@ function App() {
               </a>
             )}
             <strong>
-              {sel.zone} · X {sel.x} · Y {sel.y}
+              {sel.zone}
+              {sel.city && sel.city !== sel.zone ? " · " + sel.city : ""}
+              {sel.county && sel.county !== "Sin asignar"
+                ? " · " + sel.county + " (aprox.)"
+                : ""}{" "}
+              · X {sel.x} · Y {sel.y}
             </strong>
             {sel.hint && <p>{sel.hint}</p>}
             <a
@@ -1491,6 +1548,9 @@ function App() {
               rel="noreferrer"
             >
               Ficha comunitaria ↗
+            </a>{" "}
+            <a href={issueLink(sel)} target="_blank" rel="noreferrer">
+              Reportar error ↗
             </a>
             {sel.source ? (
               <button onClick={() => tick(sel.id)}>

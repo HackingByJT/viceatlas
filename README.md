@@ -41,3 +41,11 @@ La copia se cifra con AES-GCM antes de enviarse a Supabase. El cliente usa una c
 El botón de nube permite descargar todos los recursos locales, incluidas ambas vistas, los edificios, las rutas y la fauna. Tras actualizar, vuelve a descargar los recursos que falten. El navegador puede liberar espacio. Las fotos y teselas externas necesitan conexión. Los avisos de actualización funcionan con la web abierta. En iOS la disponibilidad de las notificaciones depende del modo instalado y los permisos del sistema.
 
 Las calles se aproximan a partir de descripciones comunitarias. Los pines de misión pueden indicar el lugar del encargo, un objetivo o una referencia próxima. Las ubicaciones relacionadas se presentan aparte del inicio de la misión.
+
+## Verificación y rendimiento
+
+Ejecuta `npm run verify:locations` con acceso a Internet para comparar las coordenadas del catálogo con Open GTA 6 Map y GTAVIMap. El comando informa de diferencias sin sobrescribir archivos. La coincidencia con una fuente comunitaria no acredita por sí sola la posición dentro del juego.
+
+La pestaña Progreso permite consultar cinco condados aproximados y diez áreas urbanas, filtrar sus puntos y restaurar hasta cuatro copias locales anteriores. Los polígonos urbanos se adaptaron de [districts.json](https://gta6.fbritoferreira.com/data/districts.json). Los condados se estimaron con las referencias geográficas disponibles. La categoría Sin asignar incluye puntos fuera de los polígonos, como hallazgos marinos.
+
+El mapa usa teselas locales en la vista general y cartografía vectorial al acercarse. El dibujo detallado y las rutas se calculan en trabajadores web. Los marcadores visibles se agrupan por celdas y se dibujan con Canvas. Al alcanzar el zoom máximo, toca un grupo para elegir la ubicación. Las fichas permiten abrir borradores de incidencias en GitHub. Solo se publican si el usuario decide enviarlos.

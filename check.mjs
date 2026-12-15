@@ -128,3 +128,16 @@ for (const line of Object.values(streetNames))
   assert(line.every(Number.isFinite));
 for (const [, title, , , point] of Object.values(extra.missions).flat())
   if (point) assert(point.length === 2 && point.every(Number.isFinite), title);
+import { indexAreas } from "./districts.mjs";
+import cities from "./cities.json" with { type: "json" };
+assert.equal(new Set(data.items.map((p) => p.id)).size, data.items.length);
+for (const p of data.items)
+  assert(p.title && Number.isFinite(p.x + p.y) && data.cats[p.k]);
+const countyAt = indexAreas(areas),
+  cityAt = indexAreas(cities);
+for (const k of Object.keys(areas))
+  assert(data.items.some((p) => countyAt(p.x, p.y) === k));
+for (const k of Object.keys(cities))
+  assert(data.items.some((p) => cityAt(p.x, p.y) === k));
+assert.equal(cityAt(0, 0), "Sin asignar");
+assert.equal(countyAt(0, 0), "Sin asignar");

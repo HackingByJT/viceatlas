@@ -1212,3 +1212,24 @@ header .device ~ button {
   padding: 12px 20px;
   white-space: nowrap;
 }
+.overlap {
+  max-height: 190px;
+  overflow: auto;
+}
+.overlap button {
+  color: #191c25;
+  text-align: left;
+  font-weight: 600;
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+  width: 100%;
+}
+.regionStats button {
+  width: 100%;
+  padding: 10px 0;
+  border-bottom: 1px solid #ffffff18;
+  font-size: 14px;
+}
+.regionStats button small {
+  color: #fff6df;
+}
