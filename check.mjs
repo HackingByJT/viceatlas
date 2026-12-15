@@ -91,3 +91,31 @@ assert(requests.every((m) => m.spots.length > 0));
 assert(spots.every((p) => p.x > 176 && p.x < 667 && p.y > 200 && p.y < 775));
 assert.equal(spots.filter((p) => p.kind !== "reported").length, 875);
 console.log("Randy", spots.length);
+import extra from "./extra.json" with { type: "json" };
+import reports from "./patches.json" with { type: "json" };
+const cards = Object.values(extra.cards);
+assert.equal(cards.length, 18);
+assert.equal(cards.flat().length, 480);
+for (const set of cards)
+  set.forEach(([n, title, value, , xy], i) => {
+    assert.equal(+n, i + 1);
+    assert(
+      title &&
+        /^\$[\d,]+$/.test(value) &&
+        xy.length === 2 &&
+        xy.every(Number.isFinite),
+    );
+  });
+assert.equal(Object.keys(extra.w).length, 15);
+for (const id of Object.keys(extra.w))
+  assert(data.items.some((p) => p.id === id && p.k === "wyman"));
+assert.equal(
+  data.items.filter((p) => p.k === "request" && p.title.includes("Moses"))
+    .length,
+  7,
+);
+assert.equal(Object.values(extra.missions).flat().length, 74);
+for (const r of reports) {
+  assert(r.version && r.date && r.source.startsWith("https://"));
+  if (r.active) assert(r.platform && r.title);
+}

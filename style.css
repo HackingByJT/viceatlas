@@ -1072,3 +1072,65 @@ nav button[aria-pressed="true"] {
     padding: 7px 10px;
   }
 }
+.booknav {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.booknav button,
+.booknav select,
+.book select,
+.book .goal button:not(.tick),
+.patch input,
+.patch select,
+.patch button {
+  background: #262637;
+  color: #fff;
+  border: 1px solid #ffffff22;
+  border-radius: 7px;
+  padding: 8px;
+  font:
+    600 12px Inter,
+    sans-serif;
+  min-width: 0;
+}
+.booknav button,
+.booknav select {
+  flex: auto;
+}
+.booknav button:hover,
+.book .goal button:hover {
+  color: #ff7eb4;
+}
+.book select,
+.patch input,
+.patch select {
+  width: 100%;
+  margin: 5px 0;
+}
+.book details {
+  border-bottom: 1px solid #ffffff15;
+}
+.book .tick {
+  flex: none;
+  border: 1px solid #ffffff55;
+}
+.book .goal button:not(.tick) {
+  color: #ffd166;
+}
+.book .randyLink {
+  height: auto;
+  padding: 10px;
+}
+.book a,
+.patch a {
+  color: #ff94bb;
+}
+@media (max-width: 720px) {
+  .booknav button,
+  .booknav select {
+    padding: 6px;
+    font-size: 11px;
+  }
+}

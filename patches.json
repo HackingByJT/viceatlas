@@ -1,0 +1,31 @@
+[
+  {
+    "version": "930.087.001",
+    "date": "08/12/2026",
+    "source": "https://support.rockstargames.com/en-US/articles/2Xfk96a8GyQSMKFrogTzNL/gtavi-title-update-930-087-001-notes-ps5-xbox-series-x-or-s",
+    "fixed": [
+      "Saltos acrobáticos que no se registraban e impedían recibir la recompensa final.",
+      "Fully Catered duplicada en la lista y cierre del juego al terminarla.",
+      "Power Play impedía fotografiar los objetivos o girar la pizarra.",
+      "The Cartel Heist perdía las bolsas de la furgoneta al reintentar.",
+      "Personajes invisibles o superpuestos.",
+      "Bloqueo en Joey’s Mod Shop.",
+      "Caídas a través del mapa al usar el móvil.",
+      "La cámara indicaba que la galería estaba llena por error."
+    ]
+  },
+  {
+    "version": "Lanzamiento",
+    "date": "23/11/2026",
+    "source": "https://support.rockstargames.com/en-US/articles/sN5pEdFYZdlvijKXd6xpJ/grand-theft-auto-vi-launch-updates-ps5-xbox-series-x-or-s",
+    "fixed": [
+      "El clima podía quedarse sin cambios durante demasiado tiempo.",
+      "Errores de guardado automático.",
+      "Llamadas que no se activaban y bloqueaban misiones.",
+      "El nivel de búsqueda no desaparecía.",
+      "No se podía usar la barra de peso muerto del gimnasio.",
+      "Los compañeros no entregaban las bolsas para vender al perista.",
+      "Cierres inesperados del juego."
+    ]
+  }
+]

@@ -1,3 +1,4 @@
+import Patches from "./Patches";
 import React, { useState } from "react";
 import {
   Trash2,
@@ -24,28 +25,7 @@ export function Planner({
   retry,
 }) {
   const [name, set] = useState("");
-  if (tab === 8)
-    return (
-      <div className="guide">
-        <h2>Glitches activos</h2>
-        <p>
-          Sin casos verificados tras la última actualización. No se ha podido
-          confirmar el número del último parche.
-        </p>
-        <p>
-          Para aparecer aquí, cada fallo necesita una versión del juego, una
-          plataforma y una prueba posterior al parche. No se muestran informes
-          antiguos como activos.
-        </p>
-        <a
-          target="_blank"
-          rel="noreferrer"
-          href="https://support.rockstargames.com/"
-        >
-          Consultar actualizaciones de Rockstar ↗
-        </a>
-      </div>
-    );
+  if (tab === 8) return <Patches />;
   const ids = personal.route;
   function move(i, n) {
     const r = [...ids];

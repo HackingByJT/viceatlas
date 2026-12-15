@@ -54,13 +54,12 @@ const items = await current(seed, cats);
 import { GalleryVerticalEnd, Sun, Moon, Download, Upload } from "lucide-react";
 import Randy from "./Randy";
 import { catalog, wiki } from "./randy.mjs";
+import Book, { buildBook, Chapter, sections, gate } from "./Book";
+const book = buildBook(items);
 const models = catalog(items);
 const rPoints = models.flatMap((m) => m.spots);
-const allLocations = [...items, ...rPoints];
+const allLocations = [...items, ...rPoints, ...book.points];
 const keys = ["card", ...Object.keys(cats).filter((k) => k !== "card")];
-const counts = Object.fromEntries(
-  keys.map((k) => [k, items.filter((i) => i.k === k).length]),
-);
 const norm = (s) =>
   s
     .toLowerCase()
@@ -94,7 +93,55 @@ items.forEach(
   (p) =>
     (p.search = norm([p.id, p.zone, p.title, cats[p.k][0], p.hint].join(" "))),
 );
+const section = sections.findIndex(
+  (s) => s.toLowerCase() === params.get("guia"),
+);
 function App() {
+  const [page, setPage] = state(
+    section >= 0 ? section : initial?.id.startsWith("mis-") ? 3 : 2,
+  );
+  const [subset, setSubset] = state(initial?.source ? [initial] : []);
+  const [chapter, changeChapter] = state(
+    () => Number(localStorage.getItem("chapter")) || 0,
+  );
+  function setChapter(n) {
+    localStorage.setItem("chapter", n);
+    changeChapter(n);
+    setSubset([]);
+    close();
+    if (tab === 9 && n && n < 3) switchTab(0);
+  }
+  function go(i) {
+    switchTab(10);
+    setSubset([]);
+    setPage(i);
+    O(true);
+    history.replaceState(null, "", "?guia=" + sections[i].toLowerCase());
+  }
+  function show(p, a) {
+    setSubset(a);
+    if (markerSize === "off") {
+      setMarkerSize("small");
+      localStorage.setItem("atlas-size", "small");
+    }
+    select(p);
+  }
+  function tick(id) {
+    const next = { ...tracks, [id]: !tracks[id] };
+    if (id.startsWith("album-")) {
+      const key = "Colecciones de cartas completas (de 18)";
+      const tally = (data) =>
+        book.sets.filter(([, rows]) => rows.every((p) => data[p.id])).length;
+      if (
+        !tracks[key] ||
+        tracks[key] === tally(tracks) ||
+        tally(next) > tracks[key]
+      )
+        next[key] = Math.min(15, tally(next));
+    }
+    record(next);
+  }
+
   const box = useRef(),
     map = useRef(),
     file = useRef();
@@ -103,7 +150,9 @@ function App() {
       (openRandy && models[Number(params.get("modelo")) - 1]?.model) ||
       0,
   );
-  const [open, O] = state((openRandy && !model) || innerWidth > 720),
+  const [open, O] = state(
+      section >= 0 || (openRandy && !model) || innerWidth > 720,
+    ),
     [mode, B] = state("day"),
     [active, A] = state([initial?.k || "card"]),
     [q, Q] = state(""),
@@ -113,7 +162,13 @@ function App() {
     [list, T] = state(false);
   const [expanded, E] = state([]),
     [names, N] = state(true),
-    [tab, Tab] = state(openRandy || initial?.model ? 9 : 0),
+    [tab, Tab] = state(
+      openRandy || initial?.model
+        ? 9
+        : section >= 0 || initial?.source
+          ? 10
+          : 0,
+    ),
     [only, Only] = state(false);
   const [tracks, setTracks] = state(() => {
     try {
@@ -240,18 +295,21 @@ function App() {
   const terms = norm(q.trim()).split(/\s+/);
   const filtered = React.useMemo(
     () =>
-      tab === 9
-        ? model
-          ? models[model - 1].spots
-          : models.map((m) => m.spots[0])
-        : items.filter(
-            (p) =>
-              (!hide || !done.has(p.id)) &&
-              (q.trim()
-                ? terms.every((s) => p.search.includes(s))
-                : active.includes(p.k)),
-          ),
-    [q, active, hide, done, model, tab],
+      tab === 10 && subset.length
+        ? subset
+        : tab === 9
+          ? model
+            ? models[model - 1].spots
+            : models.map((m) => m.spots[0])
+          : items.filter(
+              (p) =>
+                (!chapter || gate(p) <= chapter) &&
+                (!hide || !done.has(p.id)) &&
+                (q.trim()
+                  ? terms.every((s) => p.search.includes(s))
+                  : active.includes(p.k)),
+            ),
+    [q, active, hide, done, model, tab, chapter, subset],
   );
   function select(p) {
     editPin(null);
@@ -477,7 +535,8 @@ function App() {
           keyboard: false,
           riseOnHover: true,
           icon: L.divIcon({
-            className: "playing " + (done.has(p.id) ? "found" : ""),
+            className:
+              "playing " + (done.has(p.id) || tracks[p.id] ? "found" : ""),
             html: "<span></span>",
             iconSize: [26, 26],
           }),
@@ -502,7 +561,7 @@ function App() {
         .map((p) => {
           const [title, color, icon] = cats[p.k];
           const el = document.createElement("div");
-          if (done.has(p.id)) el.textContent = "✓";
+          if (done.has(p.id) || tracks[p.id]) el.textContent = "✓";
           else {
             const img = document.createElement("img");
             img.src =
@@ -532,7 +591,7 @@ function App() {
       group.remove();
       deck.remove();
     };
-  }, [filtered, wild, placing]);
+  }, [filtered, wild, placing, tracks]);
   useEffect(() => {
     if (!sel) return;
     const ring = L.circleMarker(coord(sel), {
@@ -566,6 +625,9 @@ function App() {
     close();
   }
   function cards() {
+    go(2);
+  }
+  function allCards() {
     W(null);
     reset();
     T(true);
@@ -593,6 +655,12 @@ function App() {
     record({ ...tracks, [key]: !tracks[key] });
   }
   function openBoard() {
+    if (chapter && chapter < 3) {
+      alert(
+        "Randy se desbloquea en el capítulo 3. Cambia el filtro para ver su lista.",
+      );
+      return;
+    }
     switchTab(9);
     O(true);
     history.replaceState(null, "", "?lista=randy");
@@ -657,7 +725,12 @@ function App() {
     },
   );
   const tally = Object.fromEntries(keys.map((k) => [k, 0]));
-  for (const p of items) if (done.has(p.id)) tally[p.k]++;
+  const counts = { ...tally };
+  for (const p of items)
+    if (!chapter || gate(p) <= chapter) {
+      counts[p.k]++;
+      if (done.has(p.id)) tally[p.k]++;
+    }
   const total = (ks, data) => ks.reduce((n, k) => n + data[k], 0);
   const visibleGroups = groups.filter(
     ([n, i, ks]) => !only || ks.some((k) => active.includes(k)),
@@ -707,10 +780,19 @@ function App() {
                 ))}
               </div>
               {tab === 0 && !listing && (
-                <button className="randyLink" onClick={openBoard}>
-                  <Car size={17} />
-                  Vehículos de Randy <small>{delivered} / 22</small>
-                </button>
+                <div className="booknav">
+                  <Chapter {...{ chapter, setChapter }} />
+                  {(!chapter || chapter >= 3) && (
+                    <button onClick={openBoard}>Randy · {delivered}/22</button>
+                  )}
+                  {sections.map((t, i) =>
+                    chapter === 1 && i < 2 ? null : (
+                      <button key={t} onClick={() => go(i)}>
+                        {t}
+                      </button>
+                    ),
+                  )}
+                </div>
               )}
               {tab < 3 && (
                 <label>
@@ -774,7 +856,25 @@ function App() {
               )}
             </div>
             <section key={listing ? "list" : tab}>
-              {tab === 9 ? (
+              {tab === 10 ? (
+                <Book
+                  {...{
+                    book,
+                    chapter,
+                    setChapter,
+                    page,
+                    go,
+                    show,
+                    tracks,
+                    mark: tick,
+                    done,
+                    toggle,
+                    items,
+                    cats,
+                    allCards,
+                  }}
+                />
+              ) : tab === 9 ? (
                 <Randy
                   models={models}
                   selected={model}
@@ -911,20 +1011,25 @@ function App() {
                         </div>
                         {show && (
                           <div className="children">
-                            {name === "Vehículos" && (
-                              <div>
-                                <button
-                                  className="randyLink"
-                                  onClick={openBoard}
-                                >
-                                  <Car size={16} />
-                                  Lista de Randy<small>{delivered}/22</small>
-                                </button>
-                              </div>
-                            )}
+                            {name === "Vehículos" &&
+                              (!chapter || chapter >= 3) && (
+                                <div>
+                                  <button
+                                    className="randyLink"
+                                    onClick={openBoard}
+                                  >
+                                    <Car size={16} />
+                                    Lista de Randy<small>{delivered}/22</small>
+                                  </button>
+                                </div>
+                              )}
                             {ks.map((k) => (
                               <div key={k}>
-                                <button onClick={() => view([k])}>
+                                <button
+                                  onClick={() =>
+                                    k === "card" ? cards() : view([k])
+                                  }
+                                >
                                   <img
                                     alt=""
                                     className="kindIcon"
@@ -1259,9 +1364,11 @@ function App() {
               <X />
             </button>
             <span>
-              {sel.model
-                ? "Randy · " + sel.label
-                : cats[sel.k][0] + " #" + number(sel)}
+              {sel.source
+                ? sel.zone
+                : sel.model
+                  ? "Randy · " + sel.label
+                  : cats[sel.k][0] + " #" + number(sel)}
             </span>
             <h3>{sel.title}</h3>
             {sel.model && sel.model !== 23 && (
@@ -1338,18 +1445,34 @@ function App() {
             {sel.hint && <p>{sel.hint}</p>}
             <a
               href={
-                sel.model && !sel.original
-                  ? wiki
-                  : sel.id.startsWith("jr-")
-                    ? "https://jeanropke.github.io/GTAVIMap/"
-                    : base + "l/" + (sel.original || sel.id) + "/"
+                sel.source
+                  ? sel.source
+                  : sel.model && !sel.original
+                    ? wiki
+                    : sel.id.startsWith("jr-")
+                      ? "https://jeanropke.github.io/GTAVIMap/"
+                      : base + "l/" + (sel.original || sel.id) + "/"
               }
               target="_blank"
               rel="noreferrer"
             >
               Ficha comunitaria ↗
             </a>
-            {sel.model === 23 ? (
+            {sel.source ? (
+              <button onClick={() => tick(sel.id)}>
+                {tracks[sel.id]
+                  ? "Desmarcar"
+                  : sel.k === "card"
+                    ? "Marcar como vendida"
+                    : "Marcar como completada"}
+              </button>
+            ) : sel.k === "request" && sel.title.includes("Moses") ? (
+              <button onClick={() => tick("moses:" + sel.id)}>
+                {tracks["moses:" + sel.id]
+                  ? "Desmarcar entrega"
+                  : "Marcar como entregado"}
+              </button>
+            ) : sel.model === 23 ? (
               <button onClick={openBoard}>Ver lista de Randy</button>
             ) : sel.model ? (
               <button onClick={() => mark(sel.model)}>
