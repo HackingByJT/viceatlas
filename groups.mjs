@@ -12,8 +12,8 @@ import {
   Store,
 } from "lucide-react";
 export const groups = [
-  ["Personal", Home, ["safehouse", "playlist"]],
-  ["Atracos y dinero", Banknote, ["bank", "safe", "loot", "treasure"]],
+  ["Personal", Home, ["safehouse"]],
+  ["Atracos y dinero", Banknote, ["bank", "safe", "loot", "atm"]],
   [
     "Actividades",
     Flag,
@@ -59,10 +59,15 @@ for (const group of groups) {
     (k) => data.cats[k] && k !== "easteregg" && k !== "loot",
   );
   if (group[0] === "Lugares") keys.push("easteregg");
-  if (group[0] === "Coleccionables") keys.push("loot");
+  if (group[0] === "Coleccionables") keys.push("loot", "playlist", "treasure");
   group[2] = [
     ...Object.keys(folders[group[0]] || {}).filter((k) => data.cats[k]),
     ...keys,
   ];
+  if (group[0] === "Tiendas y servicios")
+    group[2] = group[2].filter((k) => k !== "atm");
   if (group[0] === "Objetos") group[0] = "Armas y objetos";
 }
+
+for (let i = groups.length - 1; i >= 0; i--)
+  if (!groups[i][2].length) groups.splice(i, 1);

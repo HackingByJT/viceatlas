@@ -70,7 +70,18 @@ const bounds = [
   [-775, 176],
   [-217, 631],
 ];
-const link = new URLSearchParams(location.search).get("id");
+const canonical = (id) => (id === "safehouse-007" ? "garage-016" : id);
+const remap = (ids) => [...new Set(ids.map(canonical))];
+const remapPersonal = (p) => ({
+  ...p,
+  favs: remap(p.favs),
+  route: remap(p.route),
+});
+const params = new URLSearchParams(location.search);
+const link = canonical(params.get("id"));
+const focusTown = towns.find(
+  (t) => norm(t.name) === norm(params.get("zona") || ""),
+);
 const initial = items.find((p) => p.id === link);
 items.forEach(
   (p) =>
@@ -99,6 +110,9 @@ function App() {
       return {};
     }
   });
+  const [markerSize, setMarkerSize] = state(
+    () => localStorage.getItem("atlas-size") || "small",
+  );
   const [borders, setBorders] = state(false),
     [wild, W] = state(null);
   function record(obj) {
@@ -117,9 +131,9 @@ function App() {
   const [done, D] = state(() => {
     try {
       return new Set(
-        JSON.parse(localStorage.getItem(storeKey) || "[]").filter((x) =>
-          valid.has(x),
-        ),
+        JSON.parse(localStorage.getItem(storeKey) || "[]")
+          .map(canonical)
+          .filter((x) => valid.has(x)),
       );
     } catch {
       return new Set();
@@ -128,7 +142,9 @@ function App() {
   const [personal, setPersonal] = state(() => {
     try {
       return (
-        JSON.parse(localStorage.getItem(personKey)) || {
+        (localStorage.getItem(personKey)
+          ? remapPersonal(JSON.parse(localStorage.getItem(personKey)))
+          : null) || {
           pins: [],
           favs: [],
           route: [],
@@ -155,9 +171,9 @@ function App() {
     tracks,
     personal,
     (next, guide, mine) => {
-      save(new Set([...next].filter((id) => valid.has(id))));
+      save(new Set([...next].map(canonical).filter((id) => valid.has(id))));
       record(guide);
-      change(mine);
+      change(remapPersonal(mine));
     },
   );
   const [stops, favs] = React.useMemo(() => {
@@ -195,6 +211,17 @@ function App() {
     close();
     place(name);
     O(false);
+  }
+  const places = q.trim()
+    ? towns.filter((t) => norm(t.name).includes(norm(q.trim()))).slice(0, 4)
+    : [];
+  function jumpTo(t) {
+    reset();
+    T(false);
+    Tab(0);
+    O(innerWidth > 720);
+    map.current.setView(coord(t), 6, { animate: false });
+    history.replaceState(null, "", "?zona=" + encodeURIComponent(t.name));
   }
   const terms = norm(q.trim()).split(/\s+/);
   const filtered = React.useMemo(
@@ -235,7 +262,7 @@ function App() {
     const m = (map.current = L.map(box.current, {
       crs: L.CRS.Simple,
       minZoom: 0,
-      maxZoom: 7,
+      maxZoom: 8,
       attributionControl: false,
       zoomControl: false,
       maxBounds: [
@@ -244,7 +271,27 @@ function App() {
       ],
       zoomSnap: 0.5,
     }).fitBounds(bounds));
+    function rescale() {
+      const z = m.getZoom(),
+        unit = 32 / 2 ** z,
+        bar = 100 * unit;
+      const n = 10 ** Math.floor(Math.log10(bar)),
+        meters = n * ([5, 2, 1].find((v) => n * v <= bar) || 1);
+      m.getContainer().style.setProperty(
+        "--zoom-scale",
+        Math.min(1, 0.64 + z * 0.075),
+      );
+      const scale = m.getContainer().parentNode.querySelector(".distance");
+      if (scale) {
+        scale.style.width = meters / unit + "px";
+        scale.textContent =
+          meters >= 1000 ? meters / 1000 + " km" : meters + " m";
+      }
+    }
+    m.on("zoomend", rescale);
+    rescale();
     if (initial) select(initial);
+    else if (focusTown) m.setView(coord(focusTown), 6, { animate: false });
     m.on("click", close);
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(box.current);
@@ -262,7 +309,7 @@ function App() {
           [-775, 176],
           [-200, 667],
         ],
-        maxZoom: 7,
+        maxZoom: 8,
       };
     const low = L.tileLayer("/base/" + mode + "-{z}-{y}-{x}.webp", {
       ...opts,
@@ -287,6 +334,8 @@ function App() {
       layer.clearLayers();
       const occupied = [];
       for (const a of [...counties, ...towns]) {
+        if ((a.min || 0) > m.getZoom() || (a.county && m.getZoom() > 3))
+          continue;
         const { x, y } = m.latLngToLayerPoint(coord(a));
         const width = a.name.length * (a.county ? 7 : 6) + 10;
         if (
@@ -354,8 +403,8 @@ function App() {
           L.circleMarker(point, {
             renderer,
             interactive: false,
-            radius: 5,
-            weight: 1.5,
+            radius: 3,
+            weight: 1,
             color: "#17252c",
             fillColor: "#53ffd1",
             fillOpacity: 0.95,
@@ -399,13 +448,13 @@ function App() {
           .addTo(deck);
       });
     const group = new MarkerClusterGroup({
-      maxClusterRadius: 43,
+      maxClusterRadius: 26,
       showCoverageOnHover: false,
       animate: false,
       iconCreateFunction: (c) =>
         L.divIcon({
-          className: "bubble",
-          html: String(c.getChildCount()),
+          className: "tinyGroup",
+          html: "<span>" + c.getChildCount() + "</span>",
           iconSize: [32, 32],
         }),
     });
@@ -438,7 +487,7 @@ function App() {
   useEffect(() => {
     if (!sel) return;
     const ring = L.circleMarker(coord(sel), {
-      radius: 24,
+      radius: 15,
       color: "#ff538e",
       weight: 4,
       fillOpacity: 0.12,
@@ -471,6 +520,10 @@ function App() {
     W(null);
     reset();
     T(true);
+    if (markerSize === "off") {
+      setMarkerSize("small");
+      localStorage.setItem("atlas-size", "small");
+    }
     A(["card"]);
     Tab(1);
     O(true);
@@ -484,6 +537,10 @@ function App() {
     Only(false);
   }
   function flip(ks) {
+    if (markerSize === "off") {
+      setMarkerSize("small");
+      localStorage.setItem("atlas-size", "small");
+    }
     close();
     A((active) =>
       ks.every((k) => active.includes(k))
@@ -492,6 +549,10 @@ function App() {
     );
   }
   function view(ks) {
+    if (markerSize === "off") {
+      setMarkerSize("small");
+      localStorage.setItem("atlas-size", "small");
+    }
     switchTab(1);
     A(ks);
   }
@@ -579,7 +640,13 @@ function App() {
                       close();
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && filtered.length)
+                      if (
+                        e.key === "Enter" &&
+                        places.length &&
+                        norm(places[0].name) === norm(q.trim())
+                      )
+                        jumpTo(places[0]);
+                      else if (e.key === "Enter" && filtered.length)
                         select(filtered[0]);
                     }}
                   />
@@ -652,7 +719,17 @@ function App() {
                 />
               ) : listing ? (
                 <>
-                  {!filtered.length && (
+                  {places.map((t) => (
+                    <button
+                      className="entry"
+                      key={t.name}
+                      onClick={() => jumpTo(t)}
+                    >
+                      <span>Ir a la zona</span>
+                      {t.name}
+                    </button>
+                  ))}
+                  {!places.length && !filtered.length && (
                     <p>No hay resultados con estos filtros.</p>
                   )}
                   {filtered.slice(0, limit).map((p) => (
@@ -850,7 +927,9 @@ function App() {
                   e.target.value = "";
                   try {
                     const backup = JSON.parse(await f.text());
-                    const a = Array.isArray(backup) ? backup : backup.points;
+                    const a = remap(
+                      Array.isArray(backup) ? backup : backup.points,
+                    );
                     if (!Array.isArray(a) || !a.every((i) => valid.has(i)))
                       throw Error();
                     if (backup.guide) {
@@ -864,7 +943,7 @@ function App() {
                       record(merged);
                     }
                     if (backup.personal) {
-                      const b = backup.personal;
+                      const b = remapPersonal(backup.personal);
                       const pins = b.pins.filter(
                         (i) =>
                           typeof i.id === "string" &&
@@ -903,7 +982,8 @@ function App() {
         </>
       )}
       <article>
-        <div ref={box} className={"map " + mode} />
+        <div ref={box} className={"map " + mode + " size-" + markerSize} />
+        <div className="distance" aria-hidden="true" />
         {!open && (
           <button
             className="float menu"
@@ -959,6 +1039,28 @@ function App() {
           </button>
         </nav>
         <div className="tools">
+          <button
+            className="sizeToggle"
+            aria-label="Tamaño de marcadores"
+            title="Tamaño de marcadores"
+            onClick={() => {
+              const next =
+                { small: "tiny", tiny: "off", off: "normal", normal: "small" }[
+                  markerSize
+                ] || "small";
+              setMarkerSize(next);
+              localStorage.setItem("atlas-size", next);
+            }}
+          >
+            {markerSize === "off" ? <EyeOff /> : <MapPinned />}
+            <small>
+              {
+                { small: "Mini", tiny: "XS", normal: "Med.", off: "Ver" }[
+                  markerSize
+                ]
+              }
+            </small>
+          </button>
           {document.fullscreenEnabled && (
             <button
               title="Pantalla completa"

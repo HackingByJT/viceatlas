@@ -1,4 +1,35 @@
 export const folders = {
+  Personal: { garage: ["Garajes", "Warehouse", "Garage"] },
+  "Atracos y dinero": {
+    towatm: ["Cajeros remolcables", "Truck", "Towable ATM"],
+    kittylab: [
+      "Laboratorios de Kitty Litter",
+      "FlaskConical",
+      "Kitty Litter Lab",
+    ],
+    gang: ["Operaciones ilegales", "Badge", "Gang operation"],
+    fence: ["Peristas", "Handshake", "Fence"],
+    payday: ["Préstamos rápidos", "Wallet", "Payday loan"],
+    smash: ["Smash ’n’ Grabs", "ShoppingBag", "Smash 'n' Grab"],
+  },
+  Actividades: {
+    bridge: ["Bajo el puente", "Bridge", "Under the bridge"],
+    hoop: ["Baloncesto", "CircleDot", "Basketball hoop"],
+    pool: ["Billar", "CircleDotDashed", "Pool"],
+    range: ["Campos de tiro", "Target", "Shooting range"],
+    drone: ["Carreras de drones", "Drone", "Drone race"],
+    hunting: ["Caza", "PawPrint", "Hunting"],
+    compound: ["Complejos de banda", "Castle", "Gang compound"],
+    challenge: ["Desafíos de carreras", "Medal"],
+    event: ["Eventos aleatorios", "MessageCircleQuestion", "Random event"],
+    golf: ["Golf", "FlagTriangleRight", "Golf"],
+    gym: ["Gimnasios", "Dumbbell", "Gym"],
+    meditation: ["Meditación", "Flower2", "Meditation spot"],
+    mini: ["Minigolf", "FlagTriangleLeft", "Mini golf"],
+    parachute: ["Paracaidismo", "Wind", "Parachuting"],
+    knife: ["Vuelos de cuchilla", "PlaneTakeoff", "Knife flight"],
+  },
+
   Vehículos: {
     airport: ["Aeropuertos y aeródromos", "Plane", "Airport"],
     rent: ["Alquiler de vehículos", "KeyRound", "Vehicle rental"],
@@ -44,6 +75,8 @@ export const folders = {
     town: ["Localidades", "MapPinned", "City / Town"],
   },
   Coleccionables: {
+    noflush: ["WAiNK · Marcas No Flusher", "ScanText"],
+    peewee: ["WAiNK · Vallas de Peewees", "PanelTop"],
     comic: ["Cómics", "BookOpenText", "Comics"],
     stylemag: [
       "Revistas de estilo",
@@ -88,6 +121,13 @@ export function classify(p) {
     )
   )
     k = "fast";
+  if (k === "race" && /Trial|Stunt Run/i.test(p.name)) k = "challenge";
+  if (
+    k === "waink" &&
+    /no.?flusher|stop.!? don.t flush|manhole tag/i.test(p.name)
+  )
+    k = "noflush";
+  if (k === "waink" && /Pee Wee.s Billboard/i.test(p.name)) k = "peewee";
   return k;
 }
 export const natives = {

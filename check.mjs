@@ -63,3 +63,21 @@ console.log(
   animals.length,
   animals.reduce((n, a) => n + a[2], 0),
 );
+const footprints = JSON.parse(readFileSync("dist/footprints.json"));
+assert(footprints.length >= 8400);
+assert(
+  footprints.filter(
+    (f) => Math.abs(f[0][0][0] - 415.8) < 6 && Math.abs(f[0][0][1] - 380.8) < 6,
+  ).length >= 68,
+);
+assert.equal(new Set(data.items.map((i) => i.id)).size, data.items.length);
+for (const [k, n] of Object.entries({
+  garage: 21,
+  safehouse: 5,
+  bridge: 202,
+  hoop: 100,
+  drone: 42,
+  challenge: 13,
+})) {
+  assert.equal(data.items.filter((i) => i.k === k).length, n);
+}

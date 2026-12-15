@@ -907,3 +907,93 @@ nav button[aria-pressed="true"] {
     max-height: 12vh;
   }
 }
+.map {
+  --pin: 0.56;
+  --zoom-scale: 1;
+}
+.map.size-tiny {
+  --pin: 0.39;
+}
+.map.size-normal {
+  --pin: 0.82;
+}
+.map.size-off .leaflet-marker-pane {
+  visibility: hidden;
+}
+.map .playing span,
+.map .playing:hover span,
+.map .dot div {
+  transform: scale(calc(var(--pin) * var(--zoom-scale)));
+  transform-origin: center;
+}
+.map .dot div {
+  border-width: 2px;
+  box-shadow: 0 1px 4px #1119;
+}
+.map .playing {
+  filter: drop-shadow(0 0.5px 0.5px #19152470);
+}
+.map .tinyGroup {
+  display: grid;
+  place-items: center;
+}
+.map .tinyGroup span {
+  background: #201e30;
+  color: white;
+  border: 1.5px solid #ff70a4;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  font: bold 12px/21px "Barlow Condensed";
+  text-align: center;
+  box-shadow: 0 1px 4px #0005;
+  transform: scale(calc(0.28 + var(--pin) * 0.86));
+}
+.map .way span {
+  transform: scale(calc(0.25 + var(--pin) * 0.75));
+}
+.tools button.sizeToggle {
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 4px;
+}
+.sizeToggle small {
+  margin: auto;
+  color: #fed88f;
+  font-size: 10px;
+}
+.distance {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  left: 15px;
+  bottom: 32px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: white;
+  border: 2px solid white;
+  border-top: 0;
+  text-shadow: 0 1px 3px #102436;
+  filter: drop-shadow(0 1px 2px #153553);
+  white-space: nowrap;
+}
+.map .geo {
+  font-size: 12px;
+  letter-spacing: 0.6px;
+}
+.map .geo.county {
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .tools {
+    gap: 4px;
+  }
+  .tools button {
+    padding: 10px;
+  }
+  .distance {
+    bottom: 33px;
+    left: 10px;
+  }
+}

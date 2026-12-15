@@ -1,5 +1,5 @@
 import { classify, supplement, natives } from "./taxonomy.mjs";
-const cacheName = "viceatlas-data-2026-12",
+const cacheName = "viceatlas-catalog-v8",
   path = "/local-catalog";
 export async function current(seed, cats) {
   try {
@@ -26,7 +26,7 @@ export async function current(seed, cats) {
       if (!Array.isArray(raw) || raw.length < 6000 || !l.items) throw Error();
       const ids = new Map(source.map((i) => [i.id, i]));
       for (const p of raw) {
-        if (p.kind === "weapon") continue;
+        if (p.id === "safehouse-007" || p.kind === "weapon") continue;
         const k = classify(p),
           id = p.id;
         if (
