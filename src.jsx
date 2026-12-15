@@ -479,7 +479,15 @@ function App() {
       layer.clearLayers();
       const occupied = [];
       const viewport = m.getBounds().pad(0.25);
-      for (const a of [...counties, ...towns]) {
+      const places =
+        m.getZoom() >= 5.5
+          ? items.filter(
+              (p) =>
+                ["building", "food", "bar"].includes(p.k) &&
+                viewport.contains(coord(p)),
+            )
+          : [];
+      for (const a of [...counties, ...towns, ...places]) {
         if (!viewport.contains(coord(a))) continue;
         // En la vista general solo condados: los rótulos de pueblos tapan
         // los canales estrechos y las islas parecen pegadas a tierra firme.
@@ -490,7 +498,7 @@ function App() {
         )
           continue;
         const { x, y } = m.latLngToLayerPoint(coord(a));
-        const width = a.name.length * (a.county ? 7 : 6) + 10;
+        const width = (a.name || a.title).length * (a.county ? 7 : 6) + 10;
         if (
           occupied.some(
             (b) =>
@@ -506,7 +514,7 @@ function App() {
           pane: "tooltipPane",
           icon: L.divIcon({
             className: "geo " + (a.county ? "county" : ""),
-            html: a.name,
+            html: a.name || a.title,
             iconSize: [width, 20],
           }),
         }).addTo(layer);

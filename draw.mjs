@@ -133,9 +133,9 @@ export function cartography([geometry, streets, terrain, footprints]) {
         trace(f);
         ctx.fillStyle = c.building;
         ctx.fill("evenodd");
-        if (z >= 4) {
+        if (z >= 3) {
           ctx.strokeStyle = c.outline;
-          ctx.lineWidth = z >= 6 ? 2.4 : 1.2;
+          ctx.lineWidth = z >= 6 ? 2.6 : 1.6;
           ctx.stroke();
           if (z >= 5) {
             ctx.save();
@@ -149,8 +149,8 @@ export function cartography([geometry, streets, terrain, footprints]) {
         }
       }
     }
-    if (names && z >= 4) {
-      ctx.font = "bold " + (z >= 6 ? 15 : 12) + "px sans-serif";
+    if (names && z >= 3) {
+      ctx.font = "bold " + (z >= 6 ? 16 : 13) + "px sans-serif";
       ctx.textAlign = "center";
       ctx.lineWidth = 4;
       ctx.strokeStyle = c.street;
