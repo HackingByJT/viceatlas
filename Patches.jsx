@@ -11,7 +11,7 @@ export default function Patches() {
       }
     });
   const match = (r) =>
-    (!r.platform || r.platform === platform) &&
+    (!r.platform || r.platform.includes(platform)) &&
     (!build.trim() || r.version === build.trim());
   const verified = reports.filter(
     (r) =>

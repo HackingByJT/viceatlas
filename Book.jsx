@@ -89,9 +89,10 @@ export function buildBook(items) {
   ]);
   const contacts = Object.entries(missions).map(([name, rows], i) => [
     name,
-    rows.map(([ch, title, hero, trophy, pos, note], j) => {
+    rows.map(([ch, title, hero, trophy, pos, note, reward], j) => {
       const id = "mis-" + i + "-" + j;
       const hint =
+        (reward ? "Recompensa: " + reward + " · " : "") +
         (note ? note + " · " : "") +
         hero
           .replace(" or ", " o ")

@@ -11,7 +11,10 @@
       "Personajes invisibles o superpuestos.",
       "Bloqueo en Joey’s Mod Shop.",
       "Caídas a través del mapa al usar el móvil.",
-      "La cámara indicaba que la galería estaba llena por error."
+      "La cámara indicaba que la galería estaba llena por error.",
+      "Duplicación de bolsa soltándola y recogiéndola en solitario (corregida sin mención en las notas; probada por la comunidad).",
+      "Atravesar paredes con el teléfono y accesos derivados (garaje del Thrax, casa de Mandy).",
+      "Variante de 4 furgonetas del loop de dinero del granero rojo."
     ]
   },
   {
@@ -27,5 +30,53 @@
       "Los compañeros no entregaban las bolsas para vender al perista.",
       "Cierres inesperados del juego."
     ]
+  },
+  {
+    "version": "930.087.001",
+    "date": "10/12/2026",
+    "source": "https://theleonida.com/news/gta-6-money-glitch-after-patch-hand-over-bag",
+    "active": true,
+    "platform": "PS5 y Xbox Series X|S",
+    "title": "Duplicación de bolsa entregándola dos veces al compañero (Hand Over Bag, timing estricto)"
+  },
+  {
+    "version": "930.087.001",
+    "date": "11/12/2026",
+    "source": "https://freeroam.fyi/guides/gta-vi-money-glitches-after-december-8-update-1-003-001",
+    "active": true,
+    "platform": "PS5 y Xbox Series X|S",
+    "title": "Duplicación de coches con dos garajes y Scooter Bros (reportado, reproducción irregular)"
+  },
+  {
+    "version": "930.087.001",
+    "date": "14/12/2026",
+    "source": "https://gta6pocket.com/en/glitches/",
+    "active": true,
+    "platform": "PS5 y Xbox Series X|S",
+    "title": "God mode Top Fun: sin daño y la policía ignora robos (bloquea teléfono y misiones hasta recargar)"
+  },
+  {
+    "version": "930.087.001",
+    "date": "14/12/2026",
+    "source": "https://gta6pocket.com/en/glitches/",
+    "active": true,
+    "platform": "PS5 y Xbox Series X|S",
+    "title": "Lanzamiento con patinete de alquiler"
+  },
+  {
+    "version": "930.087.001",
+    "date": "14/12/2026",
+    "source": "https://gta6pocket.com/en/glitches/",
+    "active": true,
+    "platform": "PS5 y Xbox Series X|S",
+    "title": "Relación máxima entrando y saliendo del Quick Buck de La Perle"
+  },
+  {
+    "version": "930.087.001",
+    "date": "14/12/2026",
+    "source": "https://gta6pocket.com/en/glitches/",
+    "active": true,
+    "platform": "PS5 y Xbox Series X|S",
+    "title": "Glitch de ropa de Lucia en De'Luge Swimwear (método nuevo)"
   }
 ]

@@ -124,6 +124,8 @@ assert.equal(
   7,
 );
 assert.equal(Object.values(extra.missions).flat().length, 74);
+assert(Object.values(extra.missions).flat().every((m) => m[6]));
+assert(reports.filter((r) => r.active).length >= 6);
 for (const r of reports) {
   assert(r.version && r.date && r.source.startsWith("https://"));
   if (r.active) assert(r.platform && r.title);
