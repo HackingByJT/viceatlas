@@ -473,7 +473,23 @@ function App() {
         maxNativeZoom: 2,
       },
     ).addTo(m);
-    return () => low.remove();
+    // Teselas de alta resolución (zoom 3 a 5) del proyecto Open GTA 6 Map,
+    // CC BY 4.0, el mismo origen de las locales: sin ellas la imagen se
+    // veía borrosa al acercar. Si no cargan, quedan las locales ampliadas.
+    const high = L.tileLayer(
+      "https://fbritoferreira.github.io/gta6/tiles/" +
+        mode +
+        "/{z}/{z},{y},{x}.webp",
+      {
+        ...opts,
+        minZoom: 3,
+        maxNativeZoom: 5,
+      },
+    ).addTo(m);
+    return () => {
+      low.remove();
+      high.remove();
+    };
   }, [mode]);
   useEffect(() => {
     if (!names) return;
