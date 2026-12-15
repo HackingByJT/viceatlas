@@ -159,10 +159,53 @@ const types = [
     66,
   ],
 ];
+import { GalleryVerticalEnd as Cards } from "lucide-react";
+const album = [
+  [
+    "Aeropuerto",
+    19,
+    48,
+    "Bajo la marquesina de llegadas, junto al banco azul.",
+  ],
+  [
+    "Little Havana",
+    28,
+    60,
+    "En el patio de la cafetería, sobre la mesa de dominó.",
+  ],
+  ["Downtown", 43, 46, "En la base de la escalera del paseo marítimo."],
+  ["Star Island", 62, 39, "En el extremo del embarcadero que mira al puente."],
+  ["Vice Beach", 76, 39, "Al pie de la torre de vigilancia, del lado del mar."],
+  ["Puerto", 51, 56, "En la garita de acceso, junto a la barrera amarilla."],
+  ["Ocean Beach", 69, 69, "Sobre el mostrador del quiosco frente al paseo."],
+  [
+    "Little Haiti",
+    39,
+    25,
+    "Detrás del mural del mercado, junto a la entrada lateral.",
+  ],
+];
+const cardType = types.length;
+types.push([
+  "Cartas coleccionables",
+  Cards,
+  "#ff8ad3",
+  album.map(([zone], i) => "Carta 0" + (i + 1) + " · " + zone).join("|"),
+  ...album.flatMap(([, x, y]) => [x, y]),
+]);
 const points = types.flatMap(([cat, I, c, n, ...xy], t) =>
   n
     .split("|")
-    .map((name, i) => ({ name, I, c, t, cat, x: xy[i * 2], y: xy[i * 2 + 1] })),
+    .map((name, i) => ({
+      name,
+      I,
+      c,
+      t,
+      cat,
+      hint: t === cardType ? album[i][3] : null,
+      x: xy[i * 2],
+      y: xy[i * 2 + 1],
+    })),
 );
 const all = types.map((_, i) => i);
 const labels = [
@@ -214,6 +257,15 @@ function App() {
     let a = Math.max(1, Math.min(5, z * k));
     V([a, (dx * a) / z, (dy * a) / z]);
   };
+  const dialog = useRef();
+  const [pending, P] = state(false),
+    [query, U] = state("");
+  const cards = points.filter((p) => p.t === cardType);
+  const matches = cards.filter(
+    (p) =>
+      (!pending || !done.includes(p.name)) &&
+      norm(p.name).includes(norm(query.trim())),
+  );
   const results = points.filter((p) =>
     norm(p.name + " " + p.cat).includes(norm(q.trim())),
   );
@@ -390,7 +442,11 @@ function App() {
                     top: y + "%",
                     background: done.includes(name) ? "#414756" : c,
                   }}
-                  onClick={() => S({ name, I, c, x, y, ...rest })}
+                  onClick={() =>
+                    rest.hint
+                      ? focus({ name, I, c, x, y, ...rest })
+                      : S({ name, I, c, x, y, ...rest })
+                  }
                 >
                   {done.includes(name) ? (
                     <Check />
@@ -410,6 +466,64 @@ function App() {
             <Menu />
           </button>
         )}
+        <button
+          className="albumOpen float"
+          onClick={() => {
+            S(null);
+            L(false);
+            dialog.current.showModal();
+          }}
+        >
+          <Cards size={18} />
+          Cartas · Demo
+        </button>
+        <dialog ref={dialog}>
+          <button
+            className="closeAlbum"
+            aria-label="Cerrar álbum"
+            onClick={() => dialog.current.close()}
+          >
+            <X />
+          </button>
+          <h2>Cartas coleccionables</h2>
+          <p>
+            Demostración · Las pistas y ubicaciones son ficticias. No hay cartas
+            verificadas de GTA VI en este álbum.
+          </p>
+          <label>
+            <Search size={18} />
+            <input
+              placeholder="Buscar por número o zona"
+              value={query}
+              onChange={(e) => U(e.target.value)}
+            />
+          </label>
+          <div className="filters">
+            {cards.filter((p) => done.includes(p.name)).length} de{" "}
+            {cards.length} encontradas
+            <button onClick={() => P(!pending)}>
+              {pending ? "Ver todas" : "Solo pendientes"}
+            </button>
+          </div>
+          {!matches.length && <p>No hay cartas con estos filtros.</p>}
+          <div className="grid">
+            {matches.map((p) => (
+              <button
+                key={p.name}
+                onClick={() => {
+                  dialog.current.close();
+                  focus(p);
+                }}
+              >
+                <strong>
+                  {p.name} {done.includes(p.name) && <Check color="#39dfac" />}
+                </strong>
+                {p.hint}
+                <span>Ver en el mapa →</span>
+              </button>
+            ))}
+          </div>
+        </dialog>
         <nav>
           <button onClick={() => L(!layer)}>
             <Layers />
@@ -471,6 +585,12 @@ function App() {
             </button>
             <span style={{ color: sel.c }}>{sel.cat}</span>
             <h3>{sel.name}</h3>
+            {sel.hint && (
+              <p>
+                <span>Pista ficticia · </span>
+                {sel.hint}
+              </p>
+            )}
             <button
               onClick={() => {
                 let a = toggle(done, sel.name);

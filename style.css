@@ -356,3 +356,79 @@ nav,
     width: min(275px, 76vw);
   }
 }
+.albumOpen {
+  top: 22px;
+  right: 225px;
+  color: #ff95c9;
+}
+dialog {
+  background: #161722;
+  color: white;
+  border: 1px solid #ffffff26;
+  border-radius: 18px;
+  width: min(650px, 94vw);
+  max-height: 88dvh;
+  padding: 22px;
+}
+dialog::backdrop {
+  background: #080912c9;
+}
+.closeAlbum {
+  float: right;
+}
+dialog h2 {
+  margin: 0;
+  font-size: 20px;
+}
+dialog p,
+.card p {
+  color: #cbcad9;
+  line-height: 1.5;
+}
+.filters {
+  display: flex;
+  justify-content: space-between;
+  margin: 18px 0;
+  font-size: 13px;
+}
+.filters button {
+  color: #ff95c9;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+}
+.grid button {
+  align-items: start;
+  text-align: left;
+  flex-direction: column;
+  background: #232432;
+  padding: 16px;
+  border-radius: 12px;
+  line-height: 1.45;
+  font-size: 13px;
+  color: #c9c9dc;
+}
+.grid strong {
+  color: white;
+  font-size: 15px;
+}
+.grid span {
+  margin-top: auto;
+}
+@media (max-width: 720px) {
+  .albumOpen {
+    top: 86px;
+    right: 12px;
+  }
+  .card {
+    bottom: 16px;
+  }
+  .card h3 {
+    margin: 6px 0;
+  }
+  .card p {
+    font-size: 13px;
+  }
+}
