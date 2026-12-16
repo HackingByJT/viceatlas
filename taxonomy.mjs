@@ -22,6 +22,7 @@ export const folders = {
     compound: ["Complejos de banda", "Castle", "Gang compound"],
     challenge: ["Desafíos de carreras", "Medal"],
     event: ["Eventos aleatorios", "MessageCircleQuestion", "Random event"],
+    desaparecidos: ["Desaparecidos de Port Gellhorn", "SearchX"],
     golf: ["Golf", "FlagTriangleRight", "Golf"],
     gym: ["Gimnasios", "Dumbbell", "Gym"],
     meditation: ["Meditación", "Flower2", "Meditation spot"],

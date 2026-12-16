@@ -1,5 +1,5 @@
 import { classify, supplement, natives } from "./taxonomy.mjs";
-const cacheName = "viceatlas-catalog-v11" + import.meta.env.BASE_URL,
+const cacheName = "viceatlas-catalog-v12" + import.meta.env.BASE_URL,
   path = import.meta.env.BASE_URL + "local-catalog";
 export async function current(seed, cats) {
   try {
@@ -47,6 +47,7 @@ export async function current(seed, cats) {
         // zorrillo: la fuente las llama «Efigie del Skunk Ape» y así no
         // salían buscando «mono zorrillo».
         const title =
+          (old?.k === "desaparecidos" && old.title) ||
           (old?.title?.includes("mono zorrillo") && old.title) ||
           loc.n ||
           l.names?.[p.name] ||
@@ -57,7 +58,7 @@ export async function current(seed, cats) {
         ids.set(id, {
           ...old,
           id,
-          k,
+          k: old?.k === "desaparecidos" ? "desaparecidos" : k,
           x: p.x,
           y: p.y,
           title,
