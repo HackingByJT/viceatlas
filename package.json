@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test-worker.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
     "build": "vite build && node check.mjs && node pwa.mjs && node host.mjs",
     "dev": "vite",
     "pages": "vite build --mode pages --base /viceatlas/ --outDir docs && node -e \"const fs=require('fs');fs.rmSync('docs/base',{recursive:true,force:true});fs.copyFileSync('data.json','docs/catalog.json')\" && node check.mjs docs && node pwa.mjs docs",
@@ -19,10 +19,11 @@
     "@fontsource/barlow-condensed": "^5.3.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.92.0",
-    "playwright": "^1.66.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
     "vite": "^8.4.4"
   }
 }
