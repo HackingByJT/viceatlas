@@ -4,8 +4,6 @@ import {
   Trash2,
   ArrowUp,
   ArrowDown,
-  Plus,
-  Heart,
   Route,
   MapPin,
 } from "lucide-react";

@@ -9,26 +9,15 @@ import { createRoot } from "react-dom/client";
 import {
   TreePalm,
   Search,
-  Star,
-  Camera,
   Car,
-  ShoppingBag,
-  Diamond,
-  House,
-  Flag,
-  Utensils,
-  Layers,
   Maximize,
-  Minimize,
   Plus,
   Minus,
   LocateFixed,
   X,
   Check,
-  ChevronLeft,
   Menu,
   ChevronDown,
-  Info,
   Eye,
   EyeOff,
   Trophy,
@@ -51,13 +40,25 @@ const trackingKey = "viceAtlas.guide.v1";
 
 import towns from "./towns.json";
 import { groups, counties } from "./groups.mjs";
-import { MapPinned, ListFilter, List, RotateCcw } from "lucide-react";
+import { MapPinned, ListFilter, RotateCcw } from "lucide-react";
 import L from "leaflet";
 import { usePins } from "./pins";
 // El catálogo (2,5 MB) va como JSON aparte, no dentro del JS.
 const { cats, items: seed } = await fetch(
   import.meta.env.BASE_URL + "catalog.json",
-).then((r) => r.json());
+)
+  .then((r) => {
+    if (!r.ok) throw Error(r.status);
+    return r.json();
+  })
+  .catch((e) => {
+    const box = document.querySelector(".splash p");
+    if (box)
+      box.textContent =
+        "No se pudo cargar el catálogo. Comprueba la conexión y recarga la página.";
+    document.querySelector(".splash")?.classList.add("failed");
+    throw e;
+  });
 import { current } from "./refresh.mjs";
 const items = await current(seed, cats);
 import { GalleryVerticalEnd, Sun, Moon, Download, Upload } from "lucide-react";
@@ -199,6 +200,7 @@ function App() {
   }
 
   const box = useRef(),
+    shown = useRef(),
     map = useRef(),
     file = useRef();
   const [model, setModel] = state(
@@ -471,14 +473,28 @@ function App() {
     const src = (half) =>
       import.meta.env.BASE_URL + "map-" + mode + (half ? "-half" : "") + ".webp";
     let half = m.getZoom() < 3.5;
+    // Fundido entre día y noche: la imagen anterior sigue visible hasta que
+    // la nueva termina de cargar, sin destello del color del agua.
+    const prev = shown.current;
     const image = L.imageOverlay(
       src(half),
       [
         [-775, 176],
         [-200, 667],
       ],
-      { interactive: false },
+      { interactive: false, className: "mapImage", opacity: 0 },
     ).addTo(m);
+    if (!prev) shown.current = image;
+    const reveal = () => {
+      if (!m.hasLayer(image)) return;
+      image.setOpacity(1);
+      if (prev && shown.current === prev) {
+        shown.current = image;
+        setTimeout(() => prev.remove(), 600);
+      }
+    };
+    image.once("load", reveal);
+    image.once("error", reveal);
     const swap = () => {
       const want = m.getZoom() < 3.5;
       if (want !== half) {
@@ -489,7 +505,9 @@ function App() {
     m.on("zoomend", swap);
     return () => {
       m.off("zoomend", swap);
-      image.remove();
+      // Si aún no se ha mostrado, se descarta; si es la visible, se queda
+      // debajo hasta que cargue la siguiente.
+      if (shown.current !== image) image.remove();
     };
   }, [mode]);
   useEffect(() => {
@@ -636,8 +654,21 @@ function App() {
       fillOpacity: 0.12,
       interactive: false,
       pane: "tooltipPane",
+      className: "selRing",
     }).addTo(map.current);
-    return () => ring.remove();
+    const wave = L.circleMarker(coord(sel), {
+      radius: 15,
+      color: "#ff538e",
+      weight: 2,
+      fill: false,
+      interactive: false,
+      pane: "tooltipPane",
+      className: "selWave",
+    }).addTo(map.current);
+    return () => {
+      ring.remove();
+      wave.remove();
+    };
   }, [sel]);
   function save(next) {
     D(next);
@@ -1217,16 +1248,20 @@ function App() {
                   aria-label="Descargar progreso"
                   title="Descargar progreso"
                   download="ViceAtlas.json"
-                  href={
-                    "data:application/json;charset=utf-8," +
-                    encodeURIComponent(
-                      JSON.stringify({
-                        points: [...done],
-                        guide: tracks,
-                        personal,
-                      }),
-                    )
-                  }
+                  href="#"
+                  // Se genera al pulsar: serializar todo el progreso en cada
+                  // render bloqueaba el panel con miles de puntos marcados.
+                  onClick={(e) => {
+                    e.currentTarget.href =
+                      "data:application/json;charset=utf-8," +
+                      encodeURIComponent(
+                        JSON.stringify({
+                          points: [...done],
+                          guide: tracks,
+                          personal,
+                        }),
+                      );
+                  }}
                 >
                   <Download size={18} />
                 </a>
@@ -1591,7 +1626,10 @@ function App() {
               Reportar error ↗
             </a>
             {sel.source ? (
-              <button onClick={() => tick(sel.id)}>
+              <button
+                className={tracks[sel.id] ? "isDone" : ""}
+                onClick={() => tick(sel.id)}
+              >
                 {tracks[sel.id]
                   ? "Desmarcar"
                   : sel.k === "card"
@@ -1599,7 +1637,10 @@ function App() {
                     : "Marcar como completada"}
               </button>
             ) : sel.k === "request" && sel.title.includes("Moses") ? (
-              <button onClick={() => tick("moses:" + sel.id)}>
+              <button
+                className={tracks["moses:" + sel.id] ? "isDone" : ""}
+                onClick={() => tick("moses:" + sel.id)}
+              >
                 {tracks["moses:" + sel.id]
                   ? "Desmarcar entrega"
                   : "Marcar como entregado"}
@@ -1607,14 +1648,20 @@ function App() {
             ) : sel.model === 23 ? (
               <button onClick={openBoard}>Ver lista de Randy</button>
             ) : sel.model ? (
-              <button onClick={() => mark(sel.model)}>
+              <button
+                className={tracks["randy:" + sel.model] ? "isDone" : ""}
+                onClick={() => mark(sel.model)}
+              >
                 <Check size={16} />
                 {tracks["randy:" + sel.model]
                   ? "Desmarcar entrega"
                   : "Marcar como entregado"}
               </button>
             ) : (
-              <button onClick={() => toggle(sel.id)}>
+              <button
+                className={done.has(sel.id) ? "isDone" : ""}
+                onClick={() => toggle(sel.id)}
+              >
                 <Check />
                 {done.has(sel.id) ? "Desmarcar" : "Marcar como encontrado"}
               </button>

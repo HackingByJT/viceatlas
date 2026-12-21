@@ -1240,3 +1240,286 @@ header .device ~ button {
 .regionStats button small {
   color: #fff6df;
 }
+
+/* ---------- Movimiento y acabado ----------
+   Las animaciones responden a lo que hace la persona (abrir el panel, elegir
+   un punto, desplegar una categoría, marcarlo como encontrado). La única
+   continua es el pulso del punto seleccionado, para localizarlo en el mapa. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sunset: linear-gradient(90deg, #ff5897, #ff8a6b 55%, #ffd166);
+}
+:focus-visible {
+  outline: 2px solid #ffd166;
+  outline-offset: 2px;
+}
+input:focus-visible {
+  outline: none;
+}
+button {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s,
+    transform 0.12s var(--ease-out),
+    filter 0.18s;
+}
+button:active:not(:disabled, .shade, .newVersion) {
+  transform: scale(0.96);
+}
+::selection {
+  background: #ff589766;
+}
+
+/* Panel lateral */
+aside {
+  animation: panelIn 0.34s var(--ease-out);
+}
+.shade {
+  animation: fadeIn 0.3s ease;
+}
+section {
+  animation: fadeIn 0.22s ease;
+}
+header i {
+  box-shadow: 0 0 0 0 #ff549766;
+  transition: box-shadow 0.3s, transform 0.4s var(--ease-out);
+}
+header i:hover {
+  transform: rotate(-8deg) scale(1.05);
+  box-shadow: 0 0 18px 2px #ff549755;
+}
+header em span {
+  background: var(--sunset);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 3px;
+}
+.tabs button:hover:not([aria-pressed="true"]),
+.quick button:hover:not([aria-pressed="true"]) {
+  border-color: #ff97bd99;
+  background: #ff58970f;
+}
+.familyHead {
+  transition:
+    background-color 0.2s,
+    box-shadow 0.25s var(--ease-out);
+}
+.familyHead button svg {
+  transition: transform 0.28s var(--ease-out), color 0.2s;
+}
+.children {
+  animation: dropIn 0.24s var(--ease-out);
+  transform-origin: top;
+}
+.children .kindIcon {
+  transition: transform 0.2s var(--ease-out);
+}
+.children button:hover .kindIcon {
+  transform: scale(1.12) rotate(-4deg);
+}
+.entry {
+  transition: background-color 0.15s, padding 0.2s var(--ease-out);
+}
+.entry:hover {
+  background: linear-gradient(90deg, #ff58970d, transparent);
+  padding-left: 6px;
+}
+
+/* Barra de progreso */
+footer div {
+  overflow: hidden;
+}
+footer div div {
+  margin: 0;
+  height: 100%;
+  background: var(--sunset);
+  border-radius: inherit;
+  transition: width 0.7s var(--ease-out);
+  box-shadow: 0 0 8px #ff589788;
+}
+
+/* Ficha del punto */
+.card {
+  animation: cardIn 0.3s var(--ease-out);
+  transform-origin: bottom left;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.card > span:first-of-type {
+  font-size: 12px;
+  font-weight: 650;
+}
+.card img {
+  border-radius: 9px;
+  background: #10121a;
+  animation: fadeIn 0.45s ease;
+  transition: transform 0.3s var(--ease-out);
+}
+.card a:hover img {
+  transform: scale(1.02);
+}
+.card > button:last-child {
+  box-shadow: 0 6px 18px -8px #ff4f8f;
+}
+.card > button:last-child.isDone {
+  background: #1d6a55;
+  color: #d9fff0;
+  box-shadow: 0 6px 18px -8px #34d39e;
+}
+.card > button:last-child.isDone svg {
+  animation: tickPop 0.4s var(--ease-out);
+}
+.pointActions button[aria-pressed="true"] svg {
+  animation: tickPop 0.4s var(--ease-out);
+}
+.tick[aria-pressed="true"] {
+  animation: tickPop 0.3s var(--ease-out);
+}
+
+/* Botones flotantes */
+nav button:hover,
+.tools button:hover,
+.float.menu:hover {
+  border-color: #ff97bd66;
+  box-shadow: 0 6px 22px #0006, 0 0 0 1px #ff589733;
+}
+.mapKey button {
+  animation: cardIn 0.25s var(--ease-out);
+}
+.placement {
+  animation: cardIn 0.25s var(--ease-out);
+}
+.newVersion {
+  animation: toastIn 0.45s var(--ease-out);
+  box-shadow: 0 10px 30px -8px #ffd166aa;
+}
+.installHelp[open] {
+  animation: popIn 0.28s var(--ease-out);
+}
+.installHelp[open]::backdrop {
+  animation: fadeIn 0.28s ease;
+  backdrop-filter: blur(3px);
+}
+
+/* Mapa */
+.mapImage {
+  transition: opacity 0.5s ease;
+}
+.selRing {
+  animation: ringBeat 1.6s ease-in-out infinite;
+}
+.selWave {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ringWave 1.6s ease-out infinite;
+}
+.map .bubble,
+.map .tinyGroup span {
+  transition: transform 0.2s var(--ease-out);
+}
+
+/* Historia */
+.guide h3 {
+  margin: 22px 0 6px;
+  font: 700 19px/1.1 "Barlow Condensed";
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #ffd166;
+}
+.goal.lore {
+  display: block;
+  padding: 10px 0;
+}
+.goal.lore strong {
+  display: block;
+  color: #ff96bf;
+  font-size: 14px;
+}
+.goal.lore p {
+  margin: 3px 0 0;
+}
+.album.spoiler {
+  justify-content: center;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes panelIn {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@keyframes dropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.96);
+  }
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+  }
+}
+@keyframes tickPop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+}
+@keyframes ringBeat {
+  50% {
+    stroke-opacity: 0.55;
+    stroke-width: 6px;
+  }
+}
+@keyframes ringWave {
+  from {
+    transform: scale(1);
+    stroke-opacity: 0.9;
+  }
+  to {
+    transform: scale(2.3);
+    stroke-opacity: 0;
+  }
+}
+@media (max-width: 720px) {
+  aside {
+    animation-name: drawerIn;
+  }
+  @keyframes drawerIn {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
