@@ -2,9 +2,21 @@
 <html lang="es">
   <meta charset="utf-8" /><meta
     name="viewport"
-    content="width=device-width,initial-scale=1"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
   /><title>Vice Atlas · Mapa interactivo de GTA VI</title>
+  <meta name="description" content="Mapa comunitario de Leonida en español: coleccionables, misiones, fauna, rutas y progreso de GTA VI.">
   <meta name="theme-color" content="#191c25"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ViceAtlas"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="%BASE_URL%app.webmanifest"><link rel="apple-touch-icon" href="%BASE_URL%apple.png"><link rel="icon" href="%BASE_URL%icon-192.png">
-  <div id="root"></div>
+  <style>
+    html,body{margin:0;background:#12131c}
+    .splash{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;color:#fff6df;font:600 14px system-ui,sans-serif;background:radial-gradient(120% 80% at 50% 110%,#ff589733,transparent 60%),radial-gradient(90% 60% at 50% -10%,#ffd16622,transparent 60%),#12131c}
+    .splash div{position:relative;width:88px;height:88px}
+    .splash div:before{content:"";position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(#ffd182,#ff5497,#b556f7,transparent 70%);animation:spin 1.1s linear infinite;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0)}
+    .splash img{width:88px;height:88px;border-radius:50%;display:block}
+    .splash p{margin:0;max-width:260px;text-align:center;color:#c1bfc9;letter-spacing:.2px}
+    .splash.failed div:before{animation:none;background:#ff5897}
+    @keyframes spin{to{transform:rotate(1turn)}}
+    @media (prefers-reduced-motion:reduce){.splash div:before{animation-duration:4s}}
+  </style>
+  <div id="root"><div class="splash" role="status"><div><img src="%BASE_URL%icon-192.png" alt=""></div><p>Cargando el mapa de Leonida…</p></div></div>
   <script type="module" src="/src.jsx"></script>
 </html>

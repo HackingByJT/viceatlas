@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Car, Check, MapPin, Warehouse, ChevronRight } from "lucide-react";
+import { Check, MapPin, Warehouse, ChevronRight } from "lucide-react";
 import { wiki } from "./randy.mjs";
 export default function Randy({
   models,

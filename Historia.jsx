@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 
 const personajes = [
   ["Jason Duval", "Protagonista. Exsoldado, vive en Key Lento y trabaja para Brian Heder."],
@@ -53,7 +53,7 @@ function Bloque({ titulo, filas }) {
     <>
       <h3>{titulo}</h3>
       {filas.map(([a, b]) => (
-        <div className="goal" key={a}>
+        <div className="goal lore" key={a}>
           <strong>{a}</strong>
           <p>{b}</p>
         </div>
@@ -84,7 +84,7 @@ function Pasos({ filas, porId, select }) {
 }
 
 export default function Historia({ items = [], select }) {
-  const porId = new Map(items.map((p) => [p.id, p]));
+  const porId = useMemo(() => new Map(items.map((p) => [p.id, p])), [items]);
   const [ver, setVer] = useState(false);
   return (
     <div className="guide">
@@ -96,7 +96,7 @@ export default function Historia({ items = [], select }) {
       <Bloque titulo="Personajes" filas={personajes} />
       <Bloque titulo="Bandas y facciones" filas={bandas} />
       {!ver ? (
-        <button onClick={() => setVer(true)}>
+        <button className="album spoiler" onClick={() => setVer(true)}>
           Mostrar finales y secretos (spoilers)
         </button>
       ) : (
@@ -109,7 +109,7 @@ export default function Historia({ items = [], select }) {
             antes de Protective Custody para ver varios finales.
           </p>
           {finales.map(([a, b]) => (
-            <div className="goal" key={a}>
+            <div className="goal lore" key={a}>
               <strong>{a}</strong>
               <p>{b}</p>
             </div>
